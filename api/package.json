@@ -1,0 +1,21 @@
+{
+  "name": "app-permessi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API REST per la richiesta e l'approvazione di permessi lavorativi",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "dev": "node --watch-path=server.js --watch-path=src --env-file=.env server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.13.0"
+  }
+}

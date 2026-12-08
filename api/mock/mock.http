@@ -1,0 +1,138 @@
+@baseUrl = http://localhost:3000/api
+@email = mario.rossi@azienda.example
+@password = Password123!
+@token = {{login.response.body.token}}
+@emailResponsabile = laura.bianchi@azienda.example
+@tokenResponsabile = {{loginResponsabile.response.body.token}}
+@idRichiesta = {{nuovaRichiesta.response.body.id}}
+
+### Registrazione
+POST {{baseUrl}}/utenti/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "nome": "Anna",
+  "cognome": "Gallo",
+  "email": "anna.gallo.{{$timestamp}}@azienda.example",
+  "password": "Password123!"
+}
+
+### Login dipendente
+# @name login
+POST {{baseUrl}}/utenti/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Utente collegato
+GET {{baseUrl}}/utenti/me
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Utente collegato senza token (401)
+GET {{baseUrl}}/utenti/me
+Accept: application/json
+
+### Login responsabile
+# @name loginResponsabile
+POST {{baseUrl}}/utenti/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "{{emailResponsabile}}",
+  "password": "{{password}}"
+}
+
+### Categorie
+GET {{baseUrl}}/categorie
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Richieste del dipendente
+GET {{baseUrl}}/richieste
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Richieste di tutti (responsabile)
+GET {{baseUrl}}/richieste
+Authorization: Bearer {{tokenResponsabile}}
+Accept: application/json
+
+### Richieste da approvare (responsabile)
+GET {{baseUrl}}/richieste/da-approvare
+Authorization: Bearer {{tokenResponsabile}}
+Accept: application/json
+
+### Nuova richiesta (dipendente)
+# @name nuovaRichiesta
+POST {{baseUrl}}/richieste
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dataInizio": "2027-01-11",
+  "dataFine": "2027-01-15",
+  "categoriaId": 1,
+  "motivazione": "Settimana bianca"
+}
+
+### Nuova richiesta con date invertite (400)
+POST {{baseUrl}}/richieste
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dataInizio": "2027-01-15",
+  "dataFine": "2027-01-11",
+  "categoriaId": 1,
+  "motivazione": "Date invertite"
+}
+
+### Dettaglio richiesta
+GET {{baseUrl}}/richieste/{{idRichiesta}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Dettaglio con id non valido (400)
+GET {{baseUrl}}/richieste/abc
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Modifica richiesta (dipendente)
+PUT {{baseUrl}}/richieste/{{idRichiesta}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dataInizio": "2027-01-12",
+  "dataFine": "2027-01-16",
+  "categoriaId": 3,
+  "motivazione": "Settimana bianca (date spostate)"
+}
+
+### Approva (responsabile)
+PUT {{baseUrl}}/richieste/{{idRichiesta}}/approva
+Authorization: Bearer {{tokenResponsabile}}
+Accept: application/json
+
+### Rifiuta (responsabile)
+PUT {{baseUrl}}/richieste/{{idRichiesta}}/rifiuta
+Authorization: Bearer {{tokenResponsabile}}
+Accept: application/json
+
+### Elimina (dipendente)
+DELETE {{baseUrl}}/richieste/{{idRichiesta}}
+Authorization: Bearer {{token}}
+
+### Elimina (responsabile)
+DELETE {{baseUrl}}/richieste/{{idRichiesta}}
+Authorization: Bearer {{tokenResponsabile}}
