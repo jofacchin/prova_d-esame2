@@ -2,9 +2,9 @@
 @email = mario.rossi@azienda.example
 @password = Password123!
 @token = {{login.response.body.token}}
-@emailResponsabile = laura.bianchi@azienda.example
-@tokenResponsabile = {{loginResponsabile.response.body.token}}
-@idRichiesta = {{nuovaRichiesta.response.body.id}}
+@emailReferente = laura.bianchi@azienda.example
+@tokenReferente = {{loginReferente.response.body.token}}
+@idAssegnazione = {{nuovaAssegnazione.response.body.id}}
 
 ### Registrazione
 POST {{baseUrl}}/utenti/register
@@ -14,7 +14,7 @@ Accept: application/json
 {
   "nome": "Anna",
   "cognome": "Gallo",
-  "email": "anna.gallo.{{$timestamp}}@azienda.example",
+  "email": "anna.gallo@azienda.example",
   "password": "Password123!"
 }
 
@@ -38,14 +38,14 @@ Accept: application/json
 GET {{baseUrl}}/utenti/me
 Accept: application/json
 
-### Login responsabile
-# @name loginResponsabile
+### Login referente
+# @name loginReferente
 POST {{baseUrl}}/utenti/login
 Content-Type: application/json
 Accept: application/json
 
 {
-  "email": "{{emailResponsabile}}",
+  "email": "{{emailReferente}}",
   "password": "{{password}}"
 }
 
@@ -54,85 +54,310 @@ GET {{baseUrl}}/categorie
 Authorization: Bearer {{token}}
 Accept: application/json
 
-### Richieste del dipendente
-GET {{baseUrl}}/richieste
-Authorization: Bearer {{token}}
-Accept: application/json
-
-### Richieste di tutti (responsabile)
-GET {{baseUrl}}/richieste
-Authorization: Bearer {{tokenResponsabile}}
-Accept: application/json
-
-### Richieste da approvare (responsabile)
-GET {{baseUrl}}/richieste/da-approvare
-Authorization: Bearer {{tokenResponsabile}}
-Accept: application/json
-
-### Nuova richiesta (dipendente)
-# @name nuovaRichiesta
-POST {{baseUrl}}/richieste
-Authorization: Bearer {{token}}
+### Nuova assegnazione (referente)
+# @name nuovaAssegnazione
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenReferente}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "dataInizio": "2027-01-11",
-  "dataFine": "2027-01-15",
-  "categoriaId": 1,
-  "motivazione": "Settimana bianca"
+  "corsoId": 8,
+  "utenteId": 3,
+  "dataScadenza": "2027-01-31"
 }
 
-### Nuova richiesta con date invertite (400)
-POST {{baseUrl}}/richieste
-Authorization: Bearer {{token}}
+### Nuova assegnazione con scadenza nel passato (400)
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenReferente}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "dataInizio": "2027-01-15",
-  "dataFine": "2027-01-11",
-  "categoriaId": 1,
-  "motivazione": "Date invertite"
+  "corsoId": 8,
+  "utenteId": 3,
+  "dataScadenza": "2020-01-01"
 }
 
-### Dettaglio richiesta
-GET {{baseUrl}}/richieste/{{idRichiesta}}
-Authorization: Bearer {{token}}
+### Nuova assegnazione di un corso disattivato (400)
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenReferente}}
+Content-Type: application/json
 Accept: application/json
 
-### Dettaglio con id non valido (400)
-GET {{baseUrl}}/richieste/abc
-Authorization: Bearer {{token}}
+{
+  "corsoId": 1,
+  "utenteId": 3,
+  "dataScadenza": "2027-01-31"
+}
+
+### Nuova assegnazione a un referente (400)
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenReferente}}
+Content-Type: application/json
 Accept: application/json
 
-### Modifica richiesta (dipendente)
-PUT {{baseUrl}}/richieste/{{idRichiesta}}
+{
+  "corsoId": 8,
+  "utenteId": 1,
+  "dataScadenza": "2027-01-31"
+}
+
+### Nuova assegnazione fatta da un dipendente (403)
+POST {{baseUrl}}/assegnazioni-corsi
 Authorization: Bearer {{token}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "dataInizio": "2027-01-12",
-  "dataFine": "2027-01-16",
+  "corsoId": 8,
+  "utenteId": 3,
+  "dataScadenza": "2027-01-31"
+}
+
+### Assegnazioni del dipendente
+GET {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Assegnazioni del dipendente con filtri
+GET {{baseUrl}}/assegnazioni-corsi?stato=Assegnato&scadenzaEntro=2027-12-31
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Assegnazioni scadute del dipendente
+GET {{baseUrl}}/assegnazioni-corsi?stato=Scaduto
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Assegnazioni di tutti (referente)
+GET {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Assegnazioni con filtri (referente)
+GET {{baseUrl}}/assegnazioni-corsi?utenteId=3&categoriaId=1&stato=Completato
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Assegnazioni con stato non valido (400)
+GET {{baseUrl}}/assegnazioni-corsi?stato=Finito
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Dettaglio assegnazione
+GET {{baseUrl}}/assegnazioni-corsi/{{idAssegnazione}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Dettaglio assegnazione di un altro dipendente (404)
+GET {{baseUrl}}/assegnazioni-corsi/2
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Dettaglio assegnazione con id non valido (400)
+GET {{baseUrl}}/assegnazioni-corsi/abc
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Modifica assegnazione (referente)
+PUT {{baseUrl}}/assegnazioni-corsi/{{idAssegnazione}}
+Authorization: Bearer {{tokenReferente}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "corsoId": 7,
+  "utenteId": 3,
+  "dataScadenza": "2027-02-28"
+}
+
+### Completa assegnazione (dipendente)
+PUT {{baseUrl}}/assegnazioni-corsi/{{idAssegnazione}}/completa
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Completa di nuovo (409)
+PUT {{baseUrl}}/assegnazioni-corsi/{{idAssegnazione}}/completa
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Annulla un'assegnazione completata (409)
+PUT {{baseUrl}}/assegnazioni-corsi/{{idAssegnazione}}/annulla
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Modifica un'assegnazione completata (409)
+PUT {{baseUrl}}/assegnazioni-corsi/{{idAssegnazione}}
+Authorization: Bearer {{tokenReferente}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "corsoId": 7,
+  "utenteId": 3,
+  "dataScadenza": "2027-03-31"
+}
+
+### Elimina assegnazione (referente)
+DELETE {{baseUrl}}/assegnazioni-corsi/{{idAssegnazione}}
+Authorization: Bearer {{tokenReferente}}
+
+### Nuova assegnazione da annullare (referente)
+# @name assegnazioneDaAnnullare
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenReferente}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "corsoId": 9,
+  "utenteId": 8,
+  "dataScadenza": "2027-01-31"
+}
+
+### Annulla assegnazione fatta da un dipendente (403)
+PUT {{baseUrl}}/assegnazioni-corsi/{{assegnazioneDaAnnullare.response.body.id}}/annulla
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Annulla assegnazione (referente)
+PUT {{baseUrl}}/assegnazioni-corsi/{{assegnazioneDaAnnullare.response.body.id}}/annulla
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Elimina assegnazione annullata (referente)
+DELETE {{baseUrl}}/assegnazioni-corsi/{{assegnazioneDaAnnullare.response.body.id}}
+Authorization: Bearer {{tokenReferente}}
+
+### Catalogo corsi (referente)
+GET {{baseUrl}}/corsi
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Catalogo corsi con filtri
+GET {{baseUrl}}/corsi?categoriaId=1&attivo=true
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Catalogo corsi con filtro attivo non valido (400)
+GET {{baseUrl}}/corsi?attivo=forse
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Catalogo corsi letto da un dipendente (403)
+GET {{baseUrl}}/corsi
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Nuovo corso
+# @name nuovoCorso
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenReferente}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "titolo": "Corso di prova {{$timestamp}}",
+  "descrizione": "Corso creato per provare le API",
+  "categoriaId": 2,
+  "durataOre": 4,
+  "obbligatorio": false
+}
+
+### Nuovo corso con titolo già esistente (409)
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenReferente}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "titolo": "Primo soccorso",
+  "descrizione": "Titolo doppio",
+  "categoriaId": 1,
+  "durataOre": 8,
+  "obbligatorio": true
+}
+
+### Nuovo corso con dati mancanti (400)
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenReferente}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "titolo": "Senza descrizione"
+}
+
+### Dettaglio corso
+GET {{baseUrl}}/corsi/{{nuovoCorso.response.body.id}}
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Dettaglio corso con id non valido (400)
+GET {{baseUrl}}/corsi/abc
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Modifica corso
+PUT {{baseUrl}}/corsi/{{nuovoCorso.response.body.id}}
+Authorization: Bearer {{tokenReferente}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "titolo": "Corso di prova modificato {{$timestamp}}",
+  "descrizione": "Descrizione aggiornata",
   "categoriaId": 3,
-  "motivazione": "Settimana bianca (date spostate)"
+  "durataOre": 6,
+  "obbligatorio": true,
+  "attivo": true
 }
 
-### Approva (responsabile)
-PUT {{baseUrl}}/richieste/{{idRichiesta}}/approva
-Authorization: Bearer {{tokenResponsabile}}
+### Disattiva corso
+PUT {{baseUrl}}/corsi/{{nuovoCorso.response.body.id}}/disattiva
+Authorization: Bearer {{tokenReferente}}
 Accept: application/json
 
-### Rifiuta (responsabile)
-PUT {{baseUrl}}/richieste/{{idRichiesta}}/rifiuta
-Authorization: Bearer {{tokenResponsabile}}
+### Elimina corso con assegnazioni (409)
+DELETE {{baseUrl}}/corsi/7
+Authorization: Bearer {{tokenReferente}}
+
+### Elimina corso
+DELETE {{baseUrl}}/corsi/{{nuovoCorso.response.body.id}}
+Authorization: Bearer {{tokenReferente}}
+
+### Elenco dipendenti (referente)
+GET {{baseUrl}}/utenti/dipendenti
+Authorization: Bearer {{tokenReferente}}
 Accept: application/json
 
-### Elimina (dipendente)
-DELETE {{baseUrl}}/richieste/{{idRichiesta}}
+### Elenco dipendenti letto da un dipendente (403)
+GET {{baseUrl}}/utenti/dipendenti
 Authorization: Bearer {{token}}
+Accept: application/json
 
-### Elimina (responsabile)
-DELETE {{baseUrl}}/richieste/{{idRichiesta}}
-Authorization: Bearer {{tokenResponsabile}}
+### Statistiche
+GET {{baseUrl}}/statistiche/academy
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Statistiche di un mese
+GET {{baseUrl}}/statistiche/academy?mese=2026-10
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Statistiche in un intervallo di mesi, per categoria e dipendente
+GET {{baseUrl}}/statistiche/academy?meseDa=2026-09&meseA=2026-11&categoriaId=1&utenteId=3
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Statistiche con mese non valido (400)
+GET {{baseUrl}}/statistiche/academy?mese=2026-13
+Authorization: Bearer {{tokenReferente}}
+Accept: application/json
+
+### Statistiche lette da un dipendente (403)
+GET {{baseUrl}}/statistiche/academy
+Authorization: Bearer {{token}}
+Accept: application/json

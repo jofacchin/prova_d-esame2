@@ -1,16 +1,23 @@
 // ============================================================
-// TABELLA DELLE RICHIESTE – usata sia dal dipendente sia dal responsabile.
+// TABELLA DELLE ASSEGNAZIONI – usata sia dal dipendente sia dal referente.
+// Ogni riga è un corso assegnato a un dipendente.
 // Le props decidono le differenze:
-//   richieste            → l'array arrivato dal backend
+//   richieste            → l'array di assegnazioni arrivato dal backend
 //   mostraDipendente     → true = colonna con nome e cognome (serve al responsabile)
-//   mostraBottoniApprova → true = colonna "Azioni" (serve al responsabile)
-//   onApprova, onRifiuta → funzioni che la PAGINA ci passa: la tabella
-//                          non sa fare la fetch, sa solo dire "hanno
-//                          cliccato Approva sulla richiesta con questo id".
+//   mostraBottoneCompleta → true = colonna "Azioni" con "Segna come completato"
+//                           (serve al dipendente)
+//   onCompleta            → funzione che la PAGINA ci passa: la tabella
+//                           non sa fare la fetch, sa solo dire "hanno
+//                           cliccato Completa sull'assegnazione con questo id".
+//   onDettaglio           → se la pagina la passa, nella colonna "Azioni"
+//                           compare anche "Dettaglio" (serve al dipendente)
+//   mostraBottoniReferente → true = colonna "Azioni" con "Modifica", "Annulla"
+//                            ed "Elimina" (serve al referente)
+//   onModifica, onAnnulla, onElimina → come onCompleta, una per bottone
 // Il "= false" è un valore predefinito: se la prop non viene passata vale false.
 // ============================================================
 
-import Bottoni from "./Bottoni"   // i tuoi bottoni per Approva / Rifiuta
+import Bottoni from "./Bottoni"   // il tuo bottone per "Segna come completato"
 
 // ---- STILI DELLA TABELLA ----
 const styles = {
@@ -52,19 +59,23 @@ const styles = {
     opacity: 0.6,
     fontSize: "14px",
   },
-  // I due bottoni affiancati, con un po' di spazio in mezzo.
+  // I bottoni del referente affiancati, con un po' di spazio in mezzo.
+  // flexWrap li manda a capo se la colonna è stretta.
   bottoniAzioni: {
     display: "flex",
     gap: "8px",
+    flexWrap: "wrap",
   },
 }
 
 // Un colore per ogni stato: gli stessi delle varianti di Banner.jsx.
 // La chiave è il testo esatto che arriva dal backend.
+// Gli stati sono quelli delle assegnazioni (vedi la traccia).
 const coloriStato = {
-  "In attesa": { background: "#f6c196", border: "1px solid #fa660a" },
-  "Approvato": { background: "#9ceaae", border: "1px solid #166354" },
-  "Rifiutato": { background: "#ef968e", border: "1px solid #B91C1C" },
+  "Assegnato":  { background: "#f6c196", border: "1px solid #fa660a" },
+  "Completato": { background: "#9ceaae", border: "1px solid #166354" },
+  "Scaduto":    { background: "#ef968e", border: "1px solid #B91C1C" },
+  "Annullato":  { background: "#d6d6d6", border: "1px solid #6b6b6b" },
 }
 
 
@@ -77,11 +88,25 @@ function formattaData(data) {
 }
 
 
-function TabellaRichieste({ richieste, mostraDipendente = false, mostraBottoniApprova = false, onApprova, onRifiuta }) {
+function TabellaRichieste({
+  richieste,
+  mostraDipendente = false,
+  mostraBottoneCompleta = false,
+  onCompleta,
+  onDettaglio,
+  mostraBottoniReferente = false,
+  onModifica,
+  onAnnulla,
+  onElimina,
+}) {
+
+  // La colonna "Azioni" serve sia al dipendente sia al referente.
+  const mostraAzioni = mostraBottoneCompleta || mostraBottoniReferente
+
 
   // Se non ci sono richieste mostriamo un messaggio invece della tabella vuota.
   if (richieste.length === 0) {
-    return <p style={styles.vuota}>Nessuna richiesta da mostrare.</p>
+    return <p style={styles.vuota}>Nessun corso da mostrare.</p>
   }
 
   return (
@@ -92,11 +117,14 @@ function TabellaRichieste({ richieste, mostraDipendente = false, mostraBottoniAp
       <thead>
         <tr>
           {mostraDipendente && <th style={styles.intestazione}>Dipendente</th>}
-          <th style={styles.intestazione}>Periodo</th>
+          <th style={styles.intestazione}>Corso</th>
           <th style={styles.intestazione}>Categoria</th>
-          <th style={styles.intestazione}>Motivazione</th>
+          <th style={styles.intestazione}>Durata</th>
+          <th style={styles.intestazione}>Assegnato il</th>
+          <th style={styles.intestazione}>Scadenza</th>
           <th style={styles.intestazione}>Stato</th>
-          {mostraBottoniApprova && <th style={styles.intestazione}>Azioni</th>}
+          <th style={styles.intestazione}>Completato il</th>
+          {mostraAzioni && <th style={styles.intestazione}>Azioni</th>}
         </tr>
       </thead>
 
@@ -108,21 +136,21 @@ function TabellaRichieste({ richieste, mostraDipendente = false, mostraBottoniAp
         {richieste.map((r) => (
           <tr key={r.id}>
             {mostraDipendente && (
-              <td style={styles.cella}>{r.utente.nome} {r.utente.cognome}</td>
+              <td style={styles.cella}>{r.dipendente.nome} {r.dipendente.cognome}</td>
             )}
 
-            {/* Se inizio e fine sono uguali mostriamo una data sola,
-                altrimenti "dal ... al ..." */}
-            <td style={styles.cella}>
-              {r.dataInizio === r.dataFine
-                ? formattaData(r.dataInizio)
-                : `${formattaData(r.dataInizio)} → ${formattaData(r.dataFine)}`}
-            </td>
+            {/* corso è un oggetto { id, titolo, durataOre, obbligatorio }:
+                prendiamo il titolo, e la durata nella colonna dopo la categoria. */}
+            <td style={styles.cella}>{r.corso.titolo}</td>
 
             {/* categoria è un oggetto { id, descrizione }: ci serve la descrizione */}
             <td style={styles.cella}>{r.categoria.descrizione}</td>
 
-            <td style={styles.cella}>{r.motivazione}</td>
+            <td style={styles.cella}>{r.corso.durataOre} ore</td>
+
+            <td style={styles.cella}>{formattaData(r.dataAssegnazione)}</td>
+
+            <td style={styles.cella}>{formattaData(r.dataScadenza)}</td>
 
             {/* Lo stile della pillola è la base + il colore del suo stato:
                 {...a, ...b} unisce due oggetti in uno. */}
@@ -132,37 +160,86 @@ function TabellaRichieste({ richieste, mostraDipendente = false, mostraBottoniAp
               </span>
             </td>
 
-            {/* Si può approvare o rifiutare solo una richiesta "In attesa":
-                per le altre mostriamo solo un trattino.
+            {/* dataCompletamento vale null finché il corso non è completato:
+                in quel caso mostriamo un trattino invece di chiamare
+                formattaData, che su null andrebbe in errore (null.split). */}
+            <td style={styles.cella}>
+              {r.dataCompletamento ? formattaData(r.dataCompletamento) : "—"}
+            </td>
 
-                onClick={() => onApprova(r.id)}: scriviamo una "freccia"
-                e non onClick={onApprova(r.id)}, perché così la funzione parte
+            {/* Si può completare solo un corso ancora aperto: "Assegnato"
+                oppure "Scaduto" (anche in ritardo si può completare, la data
+                di completamento mostrerà il ritardo). Per "Completato" e
+                "Annullato" mostriamo solo un trattino.
+
+                onClick={() => onCompleta(r.id)}: scriviamo una "freccia"
+                e non onClick={onCompleta(r.id)}, perché così la funzione parte
                 SOLO al click. Senza freccia partirebbe subito, mentre React
-                disegna la tabella, approvando tutto da sola!
-                r.id dice alla pagina QUALE richiesta è stata cliccata.
+                disegna la tabella, completando tutto da sola!
+                r.id dice alla pagina QUALE assegnazione è stata cliccata.
 
                 variante e dimensione cambiale tu come preferisci. */}
-            {mostraBottoniApprova && (
+            {/* Il referente può MODIFICARE e ANNULLARE solo un'assegnazione
+                ancora aperta (le stesse regole del backend, che altrimenti
+                risponde 409). ELIMINARE invece si può sempre: per questo
+                "Elimina" sta fuori dalla condizione. */}
+            {mostraAzioni && (
               <td style={styles.cella}>
-                {r.stato === "In attesa" ? (
+                {/* Il dipendente: "Dettaglio" su tutte le righe,
+                    "Segna come completato" solo su quelle ancora aperte. */}
+                {mostraBottoneCompleta && (
                   <div style={styles.bottoniAzioni}>
+                    {onDettaglio && (
+                      <Bottoni
+                        testo="Dettaglio"
+                        type="button"
+                        onClick={() => onDettaglio(r.id)}
+                        variante="fantasmino"
+                        dimensione="piccolo"
+                      />
+                    )}
+                    {(r.stato === "Assegnato" || r.stato === "Scaduto") && (
+                      <Bottoni
+                        testo="Segna come completato"
+                        type="button"
+                        onClick={() => onCompleta(r.id)}
+                        variante="primario"
+                        dimensione="piccolo"
+                      />
+                    )}
+                  </div>
+                )}
+
+                {mostraBottoniReferente && (
+                  <div style={styles.bottoniAzioni}>
+                    {(r.stato === "Assegnato" || r.stato === "Scaduto") && (
+                      <>
+                        {/* A onModifica passiamo tutta la riga (r), non solo
+                            l'id: al form servono i valori per riempire i campi. */}
+                        <Bottoni
+                          testo="Modifica"
+                          type="button"
+                          onClick={() => onModifica(r)}
+                          variante="abbinato"
+                          dimensione="piccolo"
+                        />
+                        <Bottoni
+                          testo="Annulla"
+                          type="button"
+                          onClick={() => onAnnulla(r.id)}
+                          variante="fantasmino"
+                          dimensione="piccolo"
+                        />
+                      </>
+                    )}
                     <Bottoni
-                      testo="Approva"
+                      testo="Elimina"
                       type="button"
-                      onClick={() => onApprova(r.id)}
-                      variante="primario"
-                      dimensione="piccolo"
-                    />
-                    <Bottoni
-                      testo="Rifiuta"
-                      type="button"
-                      onClick={() => onRifiuta(r.id)}
+                      onClick={() => onElimina(r.id)}
                       variante="pericolo"
                       dimensione="piccolo"
                     />
                   </div>
-                ) : (
-                  <span style={styles.azioni}>—</span>
                 )}
               </td>
             )}

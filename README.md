@@ -2,7 +2,7 @@
 
 Progetto per la simulazione della prova d'esame. La traccia completa è in [traccia-esame.md](traccia-esame.md).
 
-Il progetto nasce da una copia dell'app fatta in classe, **"Richiesta e approvazione di permessi lavorativi"**, e la stiamo trasformando per la nuova traccia. Per questo molti file del backend usano ancora i nomi vecchi (`richieste`, `Responsabile`, ...). Nel codice del backend e del database ci sono commenti che spiegano cosa fa ogni parte.
+Il progetto nasce da una copia dell'app fatta in classe, **"Richiesta e approvazione di permessi lavorativi"**, e la stiamo trasformando per la nuova traccia. Il backend e il database sono già quelli nuovi; il frontend usa ancora i nomi vecchi (`richieste`, `Responsabile`, ...). Nel codice del backend e del database ci sono commenti che spiegano cosa fa ogni parte.
 
 ## Struttura
 
@@ -78,6 +78,14 @@ Tutti gli utenti hanno la password `Password123!`.
 - Abbiamo trascritto la traccia in [traccia-esame.md](traccia-esame.md).
 - Abbiamo riscritto i commenti seguendo la traccia: stati, campi, rotte e regole di sicurezza.
 
+### 8–9 dicembre: il backend della traccia
+
+- Nuova tabella `assegnazione_corso` e seed con 21 assegnazioni che coprono tutti i casi (assegnate, completate, scadute, annullate).
+- API delle assegnazioni (`/api/assegnazioni-corsi`): elenco con filtri, dettaglio, crea, modifica, elimina, completa, annulla. Il codice vecchio delle richieste (`approva`, `rifiuta`, `daApprovare`, ...) è stato eliminato.
+- API del catalogo corsi (`/api/corsi`), elenco dei dipendenti (`/api/utenti/dipendenti`) e statistiche (`/api/statistiche/academy`).
+- Tolti dal codice i commenti di aiuto: restano solo quelli che spiegano cosa fa ogni parte.
+- `api/mock/mock.http` riscritto con tutte le API nuove, compresi i casi di errore (400, 401, 403, 404, 409), e provato richiesta per richiesta.
+
 ## Dove si trova cosa
 
 | File | Contenuto |
@@ -116,12 +124,10 @@ Tutti gli utenti hanno la password `Password123!`.
 | `/api/corsi` | Funziona, solo referenti: elenco con filtri, dettaglio, crea, modifica, elimina (409 se ha assegnazioni), disattiva |
 | `/api/utenti/dipendenti` | Funziona, solo referenti |
 | `/api/statistiche/academy` | Funziona, solo referenti: per mese e categoria, filtri mese, meseDa/meseA, categoriaId, utenteId |
-| `api/mock/mock.http` | Ancora con le richieste vecchie a `/api/richieste` |
+| `api/mock/mock.http` | Aggiornato: tutte le API nuove con i casi di errore. Va lanciato dall'alto in basso (prima i due login, poi "Nuova assegnazione") |
 | Frontend | Ancora quello del progetto dei permessi |
 
 ## Cosa manca da fare
-
-
 
 ### Backend
 - [x] `soloReferenti`.
@@ -131,8 +137,8 @@ Tutti gli utenti hanno la password `Password123!`.
 - [x] Elenco dei dipendenti per il referente.
 - [x] Statistiche per mese e categoria, con percentuale e filtri per mese, categoria e dipendente.
 - [ ] Decidere se la registrazione resta aperta a tutti o diventa solo per i referenti.
-- [ ] Eliminare il codice vecchio rimasto: `daApprovare`, `approva`, `rifiuta`, `eliminaInAttesa`, motivazione.
-- [ ] Provare ogni API con `mock.http`, compresi i casi di errore: 400, 401, 403, 404, 409.
+- [x] Eliminare il codice vecchio rimasto: `daApprovare`, `approva`, `rifiuta`, `eliminaInAttesa`, motivazione.
+- [x] Provare ogni API con `mock.http`, compresi i casi di errore: 400, 401, 403, 404, 409.
 
 ### Frontend
 - [ ] Dopo il login, il referente va su `/referente`; aggiornare le `Route` in `App.jsx`.
@@ -153,15 +159,16 @@ Tutti gli utenti hanno la password `Password123!`.
 - [ ] Rinominare i componenti vecchi (`PaginaResponsabile`, `TabellaRichieste`, `FormNuovaRichiesta`) e cambiare le `fetch` da `/api/richieste` a `/api/assegnazioni-corsi`.
 
 ### Documentazione e consegna
-- [ ] Aggiornare `api/mock/mock.http` con tutte le API nuove. È lo strumento di test delle API richiesto dalla traccia; in alternativa si può usare Swagger.
-- [ ] Aggiornare questo README (sezione "Stato del progetto").
-- [ ] Aggiornare `CLAUDE.md`, che descrive ancora il progetto dei permessi.
+- [x] Aggiornare `api/mock/mock.http` con tutte le API nuove. È lo strumento di test delle API richiesto dalla traccia; in alternativa si può usare Swagger.
+- [ ] Tenere aggiornato questo README (sezione "Stato del progetto") a ogni passo.
+- [x] Aggiornare `CLAUDE.md` con il progetto nuovo.
 - [ ] Aggiornare o sostituire i file in `docs/` e `architettura.svg`, che parlano ancora di richieste e permessi.
 - [ ] Facoltativo: rinominare container e database in "corsi" in `docker-compose.yml`, `.env`, `api/.env` e `db/pgadmin/servers.json`.
 - [ ] Facoltativo, vale punti in più: deployment su un server pubblico, con nome e cognome nell'URL.
 - [ ] Per la consegna: credenziali di test (sono in questo README), istruzioni per l'avvio e codice sorgente.
 
 ### Problemi già noti, non ancora corretti
+- Ogni "Registrazione" lanciata da `mock.http` aggiunge un utente Anna Gallo al database `corsi`, che resta lì.
 - Il gestore degli errori fa `console.error(err)`: un errore di PostgreSQL può contenere l'email.
 - La registrazione accetta `Mario.Rossi@...` anche se esiste già `mario.rossi@...`, ma il login non distingue maiuscole e minuscole.
 - bcrypt usa solo i primi 72 byte della password e non c'è un limite massimo di lunghezza.

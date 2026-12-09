@@ -12,7 +12,8 @@ const STATO = `CASE WHEN a.stato = 'Assegnato' AND a.data_scadenza < CURRENT_DAT
 
 // La SELECT comune a tutte le letture. Unisce l'assegnazione al corso,
 // alla categoria e al dipendente, e contiene i campi che la traccia vuole vedere:
-// titolo, categoria, durata, data di assegnazione, scadenza, stato, completamento.
+// titolo, categoria, durata, data di assegnazione, scadenza, stato, completamento,
+// più la descrizione del corso per il dettaglio.
 // to_char fa uscire le DATE come testo 'AAAA-MM-GG', senza problemi di fuso orario.
 const SELEZIONE_ASSEGNAZIONI = `
   SELECT a.assegnazione_id,
@@ -20,7 +21,8 @@ const SELEZIONE_ASSEGNAZIONI = `
          to_char(a.data_scadenza,      'YYYY-MM-DD') AS data_scadenza,
          to_char(a.data_completamento, 'YYYY-MM-DD') AS data_completamento,
          ${STATO} AS stato,
-         co.corso_id, co.titolo, co.durata_ore, co.obbligatorio,
+         co.corso_id, co.titolo, co.descrizione AS corso_descrizione,
+         co.durata_ore, co.obbligatorio,
          c.categoria_id, c.descrizione AS categoria,
          a.utente_id, u.nome, u.cognome,
          a.utente_assegnatario_id

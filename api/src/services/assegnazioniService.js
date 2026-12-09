@@ -31,6 +31,7 @@ function mappaAssegnazione(riga) {
     corso: {
       id: riga.corso_id,
       titolo: riga.titolo,
+      descrizione: riga.corso_descrizione,
       durataOre: riga.durata_ore,
       obbligatorio: riga.obbligatorio,
     },
