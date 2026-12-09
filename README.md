@@ -124,15 +124,11 @@ Tutti gli utenti hanno la password `Password123!`.
 
 ## Cosa manca da fare
 
-### Database
-- [ ] Creare il database `corsi` e caricarlo (punti 4–6 di "Come avviare"), se non è ancora stato fatto.
-- [ ] Passo 11: rifare la tabella `assegnazione_corso` con `data_scadenza`, `data_completamento`, gli stati Assegnato/Completato/Scaduto/Annullato e i CHECK sulle date.
-- [ ] Passo 12: riscrivere le assegnazioni del seed. Servono completate in mesi e categorie diverse, da completare, scadute, annullate, un corso non attivo con assegnazioni e uno senza.
-- [ ] Rilanciare schema e seed (punto 5) e controllare con `\dt` o pgAdmin.
+
 
 ### Backend
-- [ ] Passo 13: `soloReferenti`.
-- [ ] Passo 14: tabella `categorie_corso` in `categorieRepository.js`.
+- [x ] Passo 13: `soloReferenti`.
+- [ x] Passo 14: tabella `categorie_corso` in `categorieRepository.js`.
 - [ ] Passi 15–19: assegnazioni (repository, service, controller, rotte, montaggio su `/api/assegnazioni-corsi`). Correggere i due errori del service.
 - [ ] Passo 20: API del catalogo corsi, con filtri per categoria e attivo/non attivo, disattivazione e 409 sull'eliminazione di un corso con assegnazioni.
 - [ ] Passo 21: elenco dei dipendenti per il referente.

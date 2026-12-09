@@ -1,7 +1,7 @@
 -- =====================================================================
 --  Assegnazione corsi in un'azienda: dati di test
--- Da eseguire dopo schema.sql:
---   psql -U utente_app -d permessi -f db/seed.sql
+-- Da eseguire dopo schema.sql, dalla cartella del progetto (vedi passo 1 in schema.sql):
+--   docker exec -i app-permessi-postgres psql -U utente_app -d corsi < db/seed.sql
 --
 -- Tutti gli utenti hanno la stessa password: Password123!
 -- (hash bcrypt con costo 12, generati con bcryptjs)
@@ -10,29 +10,8 @@
 --   Referenti: laura.bianchi@azienda.example, marco.ferri@azienda.example
 --   Dipendenti:   mario.rossi, giulia.verdi, luca.esposito, sara.colombo,
 --                 paolo.ricci (@azienda.example)
---                 elena.marino@azienda.example non ha richieste (caso "elenco vuoto")
+--                 elena.marino@azienda.example non ha assegnazioni (caso "elenco vuoto")
 -- =====================================================================
-
--- Passo 12: utenti, categorie e corsi vanno già bene. Le ASSEGNAZIONI (ultima INSERT)
---   vanno riscritte dopo aver cambiato la tabella al passo 11 di schema.sql:
---   - colonne: (corso_id, utente_id, data_assegnazione, data_scadenza, stato,
---     data_completamento, utente_assegnatario_id);
---   - nella VALUES una colonna data_completamento, NULL quando non è completato;
---     nella SELECT si converte con v.data_completamento::date, come le altre date.
---   La traccia chiede dati "sufficienti per testare tutti i casi d'uso": servono
---   - assegnazioni Completato (con data_completamento) in mesi e categorie diverse,
---     per avere statistiche con percentuali diverse (sett, ott, nov, dic 2026);
---   - Assegnato con scadenza futura (da completare);
---   - Assegnato con scadenza GIÀ PASSATA: le API la mostreranno come "Scaduto";
---   - almeno una Annullato;
---   - un corso non attivo CON assegnazioni vecchie (es. Comunicazione efficace):
---     serve a provare che non si può eliminare (409) e non si può riassegnare;
---   - un corso non attivo SENZA assegnazioni (es. Inglese tecnico): si può eliminare;
---   - elena.marino senza assegnazioni (caso "elenco vuoto"; qui sopra c'è scritto
---     ancora "richieste").
---   Gli stati 'In corso' e 'Finito' di oggi non sono più ammessi dal CHECK nuovo:
---   se non li cambi, il seed si ferma con un errore.
-
 BEGIN;
 
 -- Svuota le tabelle e riparte con gli id da 1, così lo script si può rieseguire.
@@ -82,50 +61,48 @@ JOIN categorie_corso c ON c.descrizione = v.categoria;
 
 -- ---------------------------------------------------------------------
 -- Assegnazioni
--- Gli id di dipendente, corso e referente si ricavano da email e titolo,
--- così il seed non dipende dai valori generati dalle colonne IDENTITY.
--- Lo stato segue le date (oggi 07/12/2026): Finito, In corso o Assegnato.
+-- email dipendente, titolo corso, data assegnazione, data scadenza, stato,
+-- data completamento (NULL se non completato), email referente.
+-- Gli id si ricavano da email e titolo con i JOIN, come per i corsi.
+-- "Scaduto" non si scrive: lo calcolano le query (Assegnato + scadenza passata).
 -- ---------------------------------------------------------------------
 INSERT INTO assegnazione_corso
-  (corso_id, utente_id, data_assegnazione, data_inizio_corso, data_fine_corso,
-   stato, utente_assegnatario_id)
+  (corso_id, utente_id, data_assegnazione, data_scadenza,
+   stato, data_completamento, utente_assegnatario_id)
 SELECT co.corso_id,
        u.utente_id,
-       v.data_assegnazione::timestamptz,
-       v.data_inizio_corso::date,
-       v.data_fine_corso::date,
+       v.data_assegnazione::date,
+       v.data_scadenza::date,
        v.stato,
+       v.data_completamento::date,
        r.utente_id
 FROM (VALUES
-  -- Mario Rossi
-  ('mario.rossi@azienda.example',   'Sistemi e reti',          '2026-08-20 09:15', '2026-09-07', '2026-09-11', 'Finito',    'laura.bianchi@azienda.example'),
-  ('mario.rossi@azienda.example',   'Excel avanzato',          '2026-10-01 08:30', '2026-10-06', '2026-10-06', 'Finito',    'laura.bianchi@azienda.example'),
-  ('mario.rossi@azienda.example',   'Sistemi e reti 2',        '2026-10-15 11:00', '2026-10-29', '2026-11-03', 'Finito',    'marco.ferri@azienda.example'),
-  ('mario.rossi@azienda.example',   'Cybersecurity',           '2026-11-02 16:45', '2026-12-21', '2026-12-31', 'Assegnato', 'marco.ferri@azienda.example'),
+  ('mario.rossi@azienda.example', 'Sistemi e reti',         '2026-09-01', '2026-09-30', 'Completato', '2026-09-25', 'laura.bianchi@azienda.example'),
+  ('mario.rossi@azienda.example', 'Excel avanzato',         '2026-10-01', '2026-10-15', 'Completato', '2026-10-20', 'laura.bianchi@azienda.example'),
+  ('mario.rossi@azienda.example', 'Comunicazione efficace', '2026-09-10', '2026-10-10', 'Completato', '2026-10-05', 'marco.ferri@azienda.example'),
+  ('mario.rossi@azienda.example', 'Sistemi e reti 2',       '2026-10-15', '2026-11-30', 'Assegnato',  NULL,         'marco.ferri@azienda.example'),
+  ('mario.rossi@azienda.example', 'Cybersecurity',          '2026-11-02', '2026-12-31', 'Assegnato',  NULL,         'marco.ferri@azienda.example'),
+  ('mario.rossi@azienda.example', 'Primo soccorso',         '2026-11-10', '2026-12-20', 'Annullato',  NULL,         'laura.bianchi@azienda.example'),
 
-  -- Giulia Verdi
-  ('giulia.verdi@azienda.example',  'Sicurezza informatica',   '2026-09-01 10:00', '2026-09-24', '2026-09-25', 'Finito',    'marco.ferri@azienda.example'),
-  ('giulia.verdi@azienda.example',  'Sistemi e reti',          '2026-10-05 09:00', '2026-10-19', '2026-10-23', 'Finito',    'marco.ferri@azienda.example'),
-  ('giulia.verdi@azienda.example',  'Sistemi e reti 2',        '2026-10-07 09:10', '2026-11-16', '2026-11-20', 'Finito',    'marco.ferri@azienda.example'),
-  ('giulia.verdi@azienda.example',  'Sicurezza informatica 2', '2026-11-05 13:00', '2026-12-14', '2026-12-14', 'Assegnato', 'laura.bianchi@azienda.example'),
-
-  -- Luca Esposito
-  ('luca.esposito@azienda.example', 'Excel avanzato',          '2026-09-14 07:50', '2026-09-15', '2026-09-16', 'Finito',    'laura.bianchi@azienda.example'),
-  ('luca.esposito@azienda.example', 'Sicurezza sul lavoro',    '2026-10-20 15:00', '2026-10-27', '2026-10-27', 'Finito',    'laura.bianchi@azienda.example'),
-  ('luca.esposito@azienda.example', 'Primo soccorso',          '2026-11-03 10:30', '2026-11-23', '2026-11-25', 'Finito',    'laura.bianchi@azienda.example'),
-  ('luca.esposito@azienda.example', 'Cybersecurity',           '2026-11-06 09:20', '2026-12-07', '2026-12-11', 'In corso',  'laura.bianchi@azienda.example'),
-
-  -- Sara Colombo
-  ('sara.colombo@azienda.example',  'Sistemi e reti',          '2026-08-25 12:00', '2026-09-14', '2026-09-18', 'Finito',    'marco.ferri@azienda.example'),
-  ('sara.colombo@azienda.example',  'Sicurezza sul lavoro',    '2026-10-09 08:00', '2026-10-13', '2026-10-13', 'Finito',    'marco.ferri@azienda.example'),
-  ('sara.colombo@azienda.example',  'Sicurezza informatica',   '2026-11-04 08:15', '2026-11-10', '2026-11-11', 'Finito',    'laura.bianchi@azienda.example'),
-  ('sara.colombo@azienda.example',  'Primo soccorso',          '2026-11-07 18:00', '2026-12-03', '2026-12-09', 'In corso',  'laura.bianchi@azienda.example'),
-
-  -- Paolo Ricci
-  ('paolo.ricci@azienda.example',   'Excel avanzato',          '2026-09-28 14:00', '2026-09-30', '2026-09-30', 'Finito',    'laura.bianchi@azienda.example'),
-  ('paolo.ricci@azienda.example',   'Sistemi e reti',          '2026-10-12 10:00', '2026-11-02', '2026-11-06', 'Finito',    'laura.bianchi@azienda.example'),
-  ('paolo.ricci@azienda.example',   'Sicurezza sul lavoro',    '2026-11-08 09:00', '2026-12-15', '2026-12-15', 'Assegnato', 'marco.ferri@azienda.example')
-) AS v(email, titolo, data_assegnazione, data_inizio_corso, data_fine_corso, stato, email_referente)
+   ('giulia.verdi@azienda.example',  'Sicurezza informatica',   '2026-09-01', '2026-09-24','Completato', '2026-09-25',  'marco.ferri@azienda.example'),
+   ('giulia.verdi@azienda.example',  'Sistemi e reti',          '2026-10-05', '2026-10-19','Completato','2026-10-23',  'marco.ferri@azienda.example'),
+   ('giulia.verdi@azienda.example',  'Sistemi e reti 2',        '2026-10-07', '2026-11-16','Completato','2026-11-20',  'marco.ferri@azienda.example'),
+   ('giulia.verdi@azienda.example',  'Sicurezza informatica 2', '2026-11-05', '2026-12-14','Assegnato', NULL,     'laura.bianchi@azienda.example'),
+  
+  ('luca.esposito@azienda.example', 'Excel avanzato',          '2026-09-14', '2026-09-15','Completato','2026-09-16',    'laura.bianchi@azienda.example'),
+  ('luca.esposito@azienda.example', 'Sicurezza sul lavoro',    '2026-10-20', '2026-10-27','Completato', '2026-10-27',   'laura.bianchi@azienda.example'),
+  ('luca.esposito@azienda.example', 'Primo soccorso',          '2026-11-03', '2026-11-23','Completato', '2026-11-25',   'laura.bianchi@azienda.example'),
+  ('luca.esposito@azienda.example', 'Cybersecurity',           '2026-11-06', '2026-12-07','Assegnato', NULL,         'laura.bianchi@azienda.example'),
+  
+  ('sara.colombo@azienda.example',  'Sistemi e reti',          '2026-08-25', '2026-09-14','Completato', '2026-09-18',     'marco.ferri@azienda.example'),
+  ('sara.colombo@azienda.example',  'Sicurezza sul lavoro',    '2026-10-09', '2026-10-13','Completato', '2026-10-13',     'marco.ferri@azienda.example'),
+  ('sara.colombo@azienda.example',  'Sicurezza informatica',   '2026-11-04', '2026-11-10','Completato', '2026-11-11',     'laura.bianchi@azienda.example'),
+  ('sara.colombo@azienda.example',  'Primo soccorso',          '2026-11-07', '2026-12-03','Assegnato', NULL,           'laura.bianchi@azienda.example'),
+  
+  ('paolo.ricci@azienda.example',   'Excel avanzato',          '2026-09-28', '2026-09-30','Completato',  '2026-09-30',    'laura.bianchi@azienda.example'),
+  ('paolo.ricci@azienda.example',   'Sistemi e reti',          '2026-10-12', '2026-11-02','Completato',  '2026-11-06',    'laura.bianchi@azienda.example'),
+  ('paolo.ricci@azienda.example',   'Sicurezza sul lavoro',    '2026-11-08', '2026-12-15','Assegnato', NULL,              'marco.ferri@azienda.example')
+) AS v(email, titolo, data_assegnazione, data_scadenza, stato, data_completamento, email_referente)
 JOIN utenti u      ON u.email = v.email
 JOIN corsi co      ON co.titolo = v.titolo
 LEFT JOIN utenti r ON r.email = v.email_referente;

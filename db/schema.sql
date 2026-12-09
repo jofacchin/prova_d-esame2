@@ -95,32 +95,25 @@ CREATE TABLE corsi (
 -- ---------------------------------------------------------------------
 -- Assegnazione di un corso a un dipendente, fatta da un referente
 -- ---------------------------------------------------------------------
--- Passo 11: questa tabella NON corrisponde ancora alla traccia (modello AssegnazioneCorso):
---   - la traccia vuole DataScadenza e DataCompletamento, qui ci sono data_inizio_corso
---     e data_fine_corso e manca il completamento;
---   - gli stati della traccia sono Assegnato, Completato, Scaduto, Annullato
---     (qui In corso e Finito).
---   Proposta (corsi, categorie_corso e utenti invece vanno già bene):
---
---   CREATE TABLE assegnazione_corso (
---       assegnazione_id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
---       corso_id                INTEGER     NOT NULL REFERENCES corsi (corso_id),
---       utente_id               INTEGER     NOT NULL REFERENCES utenti (utente_id) ON DELETE CASCADE,
---       data_assegnazione       DATE        NOT NULL DEFAULT CURRENT_DATE,
---       data_scadenza           DATE        NOT NULL,
---       stato                   VARCHAR(20) NOT NULL DEFAULT 'Assegnato'
---                               CHECK (stato IN ('Assegnato', 'Completato', 'Scaduto', 'Annullato')),
---       data_completamento      DATE,
---       utente_assegnatario_id  INTEGER     REFERENCES utenti (utente_id) ON DELETE SET NULL,
---
---       CONSTRAINT assegnazione_scadenza_ck
---           CHECK (data_scadenza >= data_assegnazione),
---       CONSTRAINT assegnazione_completamento_ck
---           CHECK (data_completamento IS NULL OR data_completamento >= data_assegnazione),
---       CONSTRAINT assegnazione_stato_ck
---           CHECK ((stato = 'Completato') = (data_completamento IS NOT NULL))
---   );
---
+  CREATE TABLE assegnazione_corso (
+      assegnazione_id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      corso_id                INTEGER     NOT NULL REFERENCES corsi (corso_id),
+      utente_id               INTEGER     NOT NULL REFERENCES utenti (utente_id) ON DELETE CASCADE,
+      data_assegnazione       DATE        NOT NULL DEFAULT CURRENT_DATE,
+      data_scadenza           DATE        NOT NULL,
+      stato                   VARCHAR(20) NOT NULL DEFAULT 'Assegnato'
+                               CHECK (stato IN ('Assegnato', 'Completato', 'Scaduto', 'Annullato')),
+      data_completamento      DATE,
+      utente_assegnatario_id  INTEGER     REFERENCES utenti (utente_id) ON DELETE SET NULL,
+
+       CONSTRAINT assegnazione_scadenza_ck
+           CHECK (data_scadenza >= data_assegnazione),
+       CONSTRAINT assegnazione_completamento_ck
+           CHECK (data_completamento IS NULL OR data_completamento >= data_assegnazione),
+       CONSTRAINT assegnazione_stato_ck
+           CHECK ((stato = 'Completato') = (data_completamento IS NOT NULL))
+   );
+
 --   Perché così, da saper spiegare:
 --   - data_assegnazione diventa DATE (non TIMESTAMPTZ): si confronta con la scadenza
 --     e le statistiche raggruppano per mese, l'ora non serve.
@@ -132,20 +125,7 @@ CREATE TABLE corsi (
 --   - corso_id non ha ON DELETE: PostgreSQL rifiuta di cancellare un corso che ha
 --     assegnazioni (errore 23503). È già la regola "un corso non può essere eliminato
 --     se ha assegnazioni collegate": il service la traduce in 409 (passo 20).
---   Dopo la modifica: aggiornare il seed (passo 12) e rilanciare i due comandi del punto 1c.
-CREATE TABLE assegnazione_corso (
-    assegnazione_id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    corso_id                INTEGER     NOT NULL REFERENCES corsi (corso_id),
-    utente_id               INTEGER     NOT NULL REFERENCES utenti (utente_id) ON DELETE CASCADE,
-    data_assegnazione       TIMESTAMPTZ NOT NULL DEFAULT now(),
-    data_inizio_corso       DATE        NOT NULL,
-    data_fine_corso         DATE        NOT NULL,
-    stato                   VARCHAR(20) NOT NULL DEFAULT 'Assegnato'
-                            CHECK (stato IN ('Assegnato', 'In corso', 'Finito')),
-    -- Il referente può mancare solo se il suo account è stato eliminato (SET NULL).
-    utente_assegnatario_id  INTEGER     REFERENCES utenti (utente_id) ON DELETE SET NULL,
+--   Dopo ogni modifica a questo file: rilanciare schema e seed (punto 1c).
 
-    CONSTRAINT assegnazione_date_ck CHECK (data_fine_corso >= data_inizio_corso)
-);
 
 COMMIT;

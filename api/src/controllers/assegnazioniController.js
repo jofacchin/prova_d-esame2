@@ -1,4 +1,4 @@
-import * as richiesteService from '../services/richiesteService.js';
+import * as richiesteService from '../services/assegnazioniService.js';
 import { leggiId } from '../utils/validazione.js';
 
 // Passo 17: il controller non contiene regole, quindi cambia poco.

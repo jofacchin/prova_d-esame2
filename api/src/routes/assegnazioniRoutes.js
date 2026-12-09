@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import * as richiesteController from '../controllers/richiesteController.js';
-// Passo 18: rinominare il file in assegnazioniRoutes.js; dopo il passo 13 qui si
-// importa soloReferenti al posto di soloResponsabili.
-import { autentica, soloDipendenti, soloResponsabili } from '../middlewares/autenticazione.js';
+import * as richiesteController from '../controllers/assegnazioniController.js';
+// Passo 13 (fatto): qui si importa soloReferenti (prima soloResponsabili).
+// Passo 18: rinominare il file in assegnazioniRoutes.js.
+import { autentica, soloDipendenti, soloReferenti } from '../middlewares/autenticazione.js';
 
 const router = Router();
 
@@ -29,12 +29,12 @@ router.use(autentica);
 // prenderebbe "da-approvare" come se fosse un id. /:id/completa non ha questo
 // problema: ha un pezzo in più e non si confonde con /:id.
 router.get('/', richiesteController.elenco);
-router.get('/da-approvare', soloResponsabili, richiesteController.daApprovare);
+router.get('/da-approvare', soloReferenti, richiesteController.daApprovare);
 router.get('/:id', richiesteController.dettaglio);
 router.post('/', soloDipendenti, richiesteController.crea);
 router.put('/:id', richiesteController.modifica);
 router.delete('/:id', richiesteController.elimina);
-router.put('/:id/approva', soloResponsabili, richiesteController.approva);
-router.put('/:id/rifiuta', soloResponsabili, richiesteController.rifiuta);
+router.put('/:id/approva', soloReferenti, richiesteController.approva);
+router.put('/:id/rifiuta', soloReferenti, richiesteController.rifiuta);
 
 export default router;

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import utentiRoutes from './utentiRoutes.js';
 import categorieRoutes from './categorieRoutes.js';
-import richiesteRoutes from './richiesteRoutes.js';
+import richiesteRoutes from './assegnazioniRoutes.js';
 
 const router = Router();
 
