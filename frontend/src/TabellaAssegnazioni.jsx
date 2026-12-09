@@ -2,8 +2,8 @@
 // TABELLA DELLE ASSEGNAZIONI – usata sia dal dipendente sia dal referente.
 // Ogni riga è un corso assegnato a un dipendente.
 // Le props decidono le differenze:
-//   richieste            → l'array di assegnazioni arrivato dal backend
-//   mostraDipendente     → true = colonna con nome e cognome (serve al responsabile)
+//   assegnazioni         → l'array di assegnazioni arrivato dal backend
+//   mostraDipendente     → true = colonna con nome e cognome (serve al referente)
 //   mostraBottoneCompleta → true = colonna "Azioni" con "Segna come completato"
 //                           (serve al dipendente)
 //   onCompleta            → funzione che la PAGINA ci passa: la tabella
@@ -50,7 +50,7 @@ const styles = {
     borderRadius: "999px",       // bordi completamente arrotondati
     fontSize: "13px",
     fontWeight: 600,
-    whiteSpace: "nowrap",        // "In attesa" non va mai a capo
+    whiteSpace: "nowrap",        // lo stato non va mai a capo
     // La pagina ha il testo bianco, ma le pillole hanno lo sfondo chiaro:
     // diamo loro un testo scuro, altrimenti non si leggerebbero.
     color: "#1C1F1A",
@@ -88,8 +88,8 @@ function formattaData(data) {
 }
 
 
-function TabellaRichieste({
-  richieste,
+function TabellaAssegnazioni({
+  assegnazioni,
   mostraDipendente = false,
   mostraBottoneCompleta = false,
   onCompleta,
@@ -104,8 +104,8 @@ function TabellaRichieste({
   const mostraAzioni = mostraBottoneCompleta || mostraBottoniReferente
 
 
-  // Se non ci sono richieste mostriamo un messaggio invece della tabella vuota.
-  if (richieste.length === 0) {
+  // Se non ci sono assegnazioni mostriamo un messaggio invece della tabella vuota.
+  if (assegnazioni.length === 0) {
     return <p style={styles.vuota}>Nessun corso da mostrare.</p>
   }
 
@@ -131,9 +131,9 @@ function TabellaRichieste({
       {/* <tbody> = il corpo della tabella. Le righe <tr> vanno QUI dentro,
           non direttamente in <table> (era l'avviso nella console). */}
       <tbody>
-        {/* map trasforma ogni richiesta in una riga <tr>.
+        {/* map trasforma ogni assegnazione in una riga <tr>.
             key={r.id} serve a React per riconoscere ogni riga. */}
-        {richieste.map((r) => (
+        {assegnazioni.map((r) => (
           <tr key={r.id}>
             {mostraDipendente && (
               <td style={styles.cella}>{r.dipendente.nome} {r.dipendente.cognome}</td>
@@ -250,4 +250,4 @@ function TabellaRichieste({
   )
 }
 
-export default TabellaRichieste
+export default TabellaAssegnazioni

@@ -12,7 +12,8 @@
 // ============================================================
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import { LogOut, Plus, ClipboardList } from "lucide-react"
+import { Plus } from "lucide-react"
+import MenuReferente from "./MenuReferente"
 import Bottoni from "./Bottoni"
 import TabellaCorsi from "./TabellaCorsi"
 import FormCorso from "./FormCorso"
@@ -208,12 +209,6 @@ function PaginaCorsi() {
   }
 
 
-  function esci() {
-    localStorage.removeItem("token")
-    navigate("/")
-  }
-
-
   // ---- CONTATORI ----
   const attivi = corsi.filter((c) => c.attivo).length
   const nonAttivi = corsi.filter((c) => !c.attivo).length
@@ -225,37 +220,21 @@ function PaginaCorsi() {
     <div style={styles.pagina}>
       <div style={styles.contenitore}>
 
+        <MenuReferente />
+
         <header style={styles.intestazione}>
           <div>
             <h1 style={styles.titolo}>Catalogo corsi</h1>
             <p style={styles.sottotitolo}>I corsi che si possono assegnare ai dipendenti</p>
           </div>
 
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            {/* navigate("/referente") porta alla pagina delle assegnazioni,
-                senza ricaricare il sito (è una SPA). */}
-            <Bottoni
-              testo={<><ClipboardList size={18} /> Assegnazioni</>}
-              onClick={() => navigate("/referente")}
-              type="button"
-              variante="fantasmino"
-              dimensione="piccolo"
-            />
-            <Bottoni
-              testo={<><Plus size={18} /> Nuovo corso</>}
-              onClick={apriNuovo}
-              type="button"
-              variante="primario"
-              dimensione="piccolo"
-            />
-            <Bottoni
-              testo={<><LogOut size={18} /> Esci</>}
-              onClick={esci}
-              type="button"
-              variante="abbinato"
-              dimensione="piccolo"
-            />
-          </div>
+          <Bottoni
+            testo={<><Plus size={18} /> Nuovo corso</>}
+            onClick={apriNuovo}
+            type="button"
+            variante="primario"
+            dimensione="piccolo"
+          />
         </header>
 
         {/* key: come in PaginaReferente, un form nuovo per ogni corso. */}

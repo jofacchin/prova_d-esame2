@@ -1,0 +1,29 @@
+# File che git non deve tracciare (né caricare su GitHub)
+
+# Segreti: password del database, JWT_SECRET, credenziali di pgAdmin.
+# I file .env.example invece vanno tenuti: hanno gli stessi nomi con i valori vuoti.
+.env
+.env.*
+!.env.example
+
+# Chiavi e certificati (es. per HTTPS in un eventuale deployment)
+*.pem
+*.key
+*.crt
+*.p12
+
+# Dipendenze: si ricreano con "npm install" leggendo package.json
+node_modules/
+
+# Build del frontend: si ricrea con "npm run build"
+dist/
+build/
+
+# Log
+*.log
+npm-debug.log*
+
+# File di sistema di macOS e degli editor
+.DS_Store
+.vscode/
+.idea/

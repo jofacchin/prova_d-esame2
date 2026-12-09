@@ -2,7 +2,7 @@
 
 Progetto per la simulazione della prova d'esame. La traccia completa è in [traccia-esame.md](traccia-esame.md).
 
-Il progetto nasce da una copia dell'app fatta in classe, **"Richiesta e approvazione di permessi lavorativi"**, e la stiamo trasformando per la nuova traccia. Il backend e il database sono già quelli nuovi; il frontend usa ancora i nomi vecchi (`richieste`, `Responsabile`, ...). Nel codice del backend e del database ci sono commenti che spiegano cosa fa ogni parte.
+Il progetto nasce da una copia dell'app fatta in classe, **"Richiesta e approvazione di permessi lavorativi"**, e la stiamo trasformando per la nuova traccia. Backend, database e frontend sono stati adattati alla nuova traccia. Nel codice ci sono commenti che spiegano cosa fa ogni parte.
 
 ## Struttura
 
@@ -13,10 +13,44 @@ Il progetto nasce da una copia dell'app fatta in classe, **"Richiesta e approvaz
 | `db/seed.sql` | I dati di prova |
 | `api/` | Backend Express 5 (Node 24) a livelli: routes → controllers → services → repositories |
 | `api/mock/mock.http` | Richieste di prova per l'estensione REST Client di VS Code |
-| `frontend/` | Frontend React 19 + Vite (ancora quello del progetto dei permessi) |
+| `frontend/` | Frontend React 19 + Vite: login, area dipendente e area referente |
 | `docs/` | Spiegazioni (Docker, design pattern, query del seed): ancora riferite al progetto vecchio |
 
-## Come avviare il progetto
+## Avvio da zero (per chi corregge)
+
+Servono **Docker Desktop** e **Node.js 24**. Tutti i comandi partono dalla cartella del progetto.
+
+1. Crea i due file con le impostazioni copiando gli esempi:
+   ```
+   cp .env.example .env
+   cp api/.env.example api/.env
+   ```
+2. In `.env` scegli una `POSTGRES_PASSWORD` e compila `PGADMIN_EMAIL` e `PGADMIN_PASSWORD`. Lascia `POSTGRES_USER=utente_app` e `POSTGRES_DB=corsi`.
+3. In `api/.env` compila:
+   - `DATABASE_URL=postgres://utente_app:LA_PASSWORD@localhost:5433/corsi`, con la stessa password del punto 2;
+   - `JWT_SECRET`, almeno 32 caratteri casuali. Si generano con:
+     ```
+     node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+     ```
+4. Avvia il database. La prima volta Docker crea il database `corsi` e ci carica da solo `db/schema.sql` e `db/seed.sql`:
+   ```
+   docker compose up -d
+   ```
+5. Avvia il backend, in un terminale (porta 3000):
+   ```
+   cd api
+   npm install
+   npm run dev
+   ```
+6. Avvia il frontend, in un secondo terminale (porta 5173):
+   ```
+   cd frontend
+   npm install
+   npm run dev
+   ```
+7. Apri http://localhost:5173 ed entra con una delle credenziali di test qui sotto. Per provare le API senza frontend c'è `api/mock/mock.http`, con l'estensione REST Client di VS Code.
+
+## Come avviare il progetto (computer di sviluppo, con il vecchio database `permessi`)
 
 Il database nuovo si chiama `corsi` e sta **nello stesso container** del database vecchio `permessi`, che resta intatto. Un solo server PostgreSQL può contenere più database.
 
@@ -50,7 +84,12 @@ Il database nuovo si chiama `corsi` e sta **nello stesso container** del databas
    cd api
    npm run dev
    ```
-9. Prova le API: apri `api/mock/mock.http` in VS Code e clicca **Send Request** sopra una richiesta. Dal browser non si può: la barra degli indirizzi fa solo richieste GET, il login è una POST.
+9. Avvia il frontend in un secondo terminale e apri http://localhost:5173:
+   ```
+   cd frontend
+   npm run dev
+   ```
+10. Prova le API: apri `api/mock/mock.http` in VS Code e clicca **Send Request** sopra una richiesta. Dal browser non si può: la barra degli indirizzi fa solo richieste GET, il login è una POST.
 
 ## Credenziali di test
 
@@ -78,12 +117,13 @@ Tutti gli utenti hanno la password `Password123!`.
 - Abbiamo trascritto la traccia in [traccia-esame.md](traccia-esame.md).
 - Abbiamo riscritto i commenti seguendo la traccia: stati, campi, rotte e regole di sicurezza.
 
-### 8–9 dicembre: il backend della traccia
+### 8–9 dicembre: il backend e il frontend della traccia
 
 - Nuova tabella `assegnazione_corso` e seed con 21 assegnazioni che coprono tutti i casi (assegnate, completate, scadute, annullate).
 - API delle assegnazioni (`/api/assegnazioni-corsi`): elenco con filtri, dettaglio, crea, modifica, elimina, completa, annulla. Il codice vecchio delle richieste (`approva`, `rifiuta`, `daApprovare`, ...) è stato eliminato.
 - API del catalogo corsi (`/api/corsi`), elenco dei dipendenti (`/api/utenti/dipendenti`) e statistiche (`/api/statistiche/academy`).
 - Tolti dal codice i commenti di aiuto: restano solo quelli che spiegano cosa fa ogni parte.
+- Frontend rifatto per la traccia: area dipendente e area referente (vedi "Dove si trova cosa"). Al backend è stata aggiunta la descrizione del corso nella risposta delle assegnazioni, per il dettaglio del dipendente.
 - `api/mock/mock.http` riscritto con tutte le API nuove, compresi i casi di errore (400, 401, 403, 404, 409), e provato richiesta per richiesta.
 
 ## Dove si trova cosa
@@ -99,7 +139,13 @@ Tutti gli utenti hanno la password `Password123!`.
 | `corsi*.js` | Catalogo corsi: elenco con filtri, dettaglio, crea, modifica, elimina, disattiva |
 | `statistiche*.js` | `GET /api/statistiche/academy` |
 | `routes/index.js` | Monta i gruppi di rotte sotto `/api` |
-| `frontend/src/Login.jsx` | Dopo il login manda il referente alla sua pagina |
+| `frontend/src/Login.jsx`, `Registrazione.jsx` | Accesso e nuovo account; dopo il login si va alla pagina del ruolo |
+| `frontend/src/App.jsx`, `RottaProtetta.jsx` | Le rotte; quelle riservate controllano token, scadenza e ruolo |
+| `frontend/src/PaginaDipendente.jsx`, `DettaglioAssegnazione.jsx` | Area dipendente: i propri corsi, filtri, dettaglio, "Segna come completato" |
+| `frontend/src/PaginaReferente.jsx`, `FormAssegnazione.jsx` | Area referente: tutte le assegnazioni, nuova, modifica, annulla, elimina |
+| `frontend/src/PaginaCorsi.jsx`, `FormCorso.jsx`, `TabellaCorsi.jsx` | Catalogo corsi (`/referente/corsi`) |
+| `frontend/src/PaginaDipendenti.jsx`, `PaginaStatistiche.jsx` | Elenco dipendenti e statistiche |
+| `frontend/src/MenuReferente.jsx`, `FiltriAssegnazioni.jsx`, `TabellaAssegnazioni.jsx` | Componenti in comune: menu, filtri, tabella |
 
 ## Scelte da saper motivare
 
@@ -125,7 +171,7 @@ Tutti gli utenti hanno la password `Password123!`.
 | `/api/utenti/dipendenti` | Funziona, solo referenti |
 | `/api/statistiche/academy` | Funziona, solo referenti: per mese e categoria, filtri mese, meseDa/meseA, categoriaId, utenteId |
 | `api/mock/mock.http` | Aggiornato: tutte le API nuove con i casi di errore. Va lanciato dall'alto in basso (prima i due login, poi "Nuova assegnazione") |
-| Frontend | Ancora quello del progetto dei permessi |
+| Frontend | Fatto: area dipendente e area referente con tutte le pagine della traccia (compila; da provare nel browser con i due ruoli) |
 
 ## Cosa manca da fare
 
@@ -141,22 +187,12 @@ Tutti gli utenti hanno la password `Password123!`.
 - [x] Provare ogni API con `mock.http`, compresi i casi di errore: 400, 401, 403, 404, 409.
 
 ### Frontend
-- [ ] Dopo il login, il referente va su `/referente`; aggiornare le `Route` in `App.jsx`.
-- [ ] Dashboard diversa per ruolo, con un menu per raggiungere le pagine.
-- [ ] Proteggere le pagine riservate: senza token o con il ruolo sbagliato si torna al login.
-- [ ] **Area dipendente:**
-  - elenco dei corsi assegnati, con titolo, categoria, durata, data di assegnazione, scadenza, stato e completamento;
-  - filtri per stato, categoria e scadenza;
-  - dettaglio di un corso assegnato;
-  - bottone "Segna come completato";
-  - viste dei corsi completati e di quelli non completati o scaduti.
-- [ ] **Area referente:**
-  - catalogo corsi: elenco con filtri, creazione, modifica, disattivazione, eliminazione;
-  - assegnazioni: elenco con filtri per dipendente, corso, categoria e stato; creazione con le tendine di dipendenti e corsi attivi; modifica, annullamento, eliminazione;
-  - elenco dei dipendenti;
-  - pagina statistiche con filtri e tabella (un grafico è facoltativo).
-- [ ] Messaggi di errore, di conferma e di caricamento; validazione dei form; stati mostrati in modo chiaro.
-- [ ] Rinominare i componenti vecchi (`PaginaResponsabile`, `TabellaRichieste`, `FormNuovaRichiesta`) e cambiare le `fetch` da `/api/richieste` a `/api/assegnazioni-corsi`.
+- [x] Dopo il login, il referente va su `/referente`.
+- [x] Menu del referente e pagine protette (`RottaProtetta`): senza token, con il token scaduto o con il ruolo sbagliato si torna al login.
+- [x] **Area dipendente:** corsi assegnati, filtri per stato, categoria e scadenza, dettaglio, "Segna come completato".
+- [x] **Area referente:** assegnazioni (filtri, nuova, modifica, annulla, elimina), catalogo corsi (filtri, nuovo, modifica, disattiva, elimina), dipendenti, statistiche con filtri e barra della percentuale.
+- [x] Pulizia: `TabellaRichieste` → `TabellaAssegnazioni`, eliminato `FormNuovaRichiesta`.
+- [ ] Provare tutto nel browser con un dipendente e un referente, compresi i messaggi di errore (es. 409 eliminando un corso con assegnazioni).
 
 ### Documentazione e consegna
 - [x] Aggiornare `api/mock/mock.http` con tutte le API nuove. È lo strumento di test delle API richiesto dalla traccia; in alternativa si può usare Swagger.

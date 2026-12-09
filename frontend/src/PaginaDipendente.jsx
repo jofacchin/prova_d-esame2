@@ -3,7 +3,7 @@
 // ============================================================
 import { useState, useEffect } from "react"        // stato + "fai qualcosa quando la pagina si apre"
 import { useNavigate } from "react-router-dom"     // per tornare al login se serve
-import TabellaRichieste from "./TabellaRichieste"  // la tabella in comune con il referente
+import TabellaAssegnazioni from "./TabellaAssegnazioni"  // la tabella in comune con il referente
 import FiltriAssegnazioni from "./FiltriAssegnazioni"  // le tendine dei filtri, in comune con il referente
 import DettaglioAssegnazione from "./DettaglioAssegnazione"  // il riquadro "Dettaglio" di un corso
 import { LogOut } from "lucide-react"              // icona del bottone "Esci"
@@ -20,11 +20,11 @@ function PaginaDipendente() {
 
   // ============================================================
   // PASSO 2 – LO STATO
-  // richieste parte da [] (array vuoto), non da null:
-  // TabellaRichieste fa richieste.map(...), che su [] funziona
+  // assegnazioni parte da [] (array vuoto), non da null:
+  // TabellaAssegnazioni fa assegnazioni.map(...), che su [] funziona
   // (non disegna righe) mentre su null andrebbe in errore.
   // ============================================================
-  const [richieste, setRichieste] = useState([])   // le assegnazioni arrivate dal backend
+  const [assegnazioni, setAssegnazioni] = useState([])   // le assegnazioni arrivate dal backend
   const [errore, setErrore] = useState("")         // messaggio d'errore ("" = nessuno)
   // I filtri del dipendente (la traccia: stato, categoria, scadenza).
   // "" = nessun filtro. Con stato "Completato" si vedono i corsi completati,
@@ -38,15 +38,15 @@ function PaginaDipendente() {
   // ============================================================
   // PASSO 3 – useEffect: CARICARE I DATI QUANDO LA PAGINA SI APRE
   // Il [] alla fine vuol dire "esegui solo la prima volta".
-  // Senza [], l'effetto ripartirebbe a ogni ridisegno: setRichieste
+  // Senza [], l'effetto ripartirebbe a ogni ridisegno: setAssegnazioni
   // provoca un ridisegno → nuova fetch → nuovo ridisegno → all'infinito.
   //
   // La funzione passata a useEffect NON può essere async,
-  // quindi dentro ne creiamo una (caricaRichieste) e la chiamiamo subito.
+  // quindi dentro ne creiamo una (caricaAssegnazioni) e la chiamiamo subito.
   // ============================================================
   useEffect(() => {
 
-    async function caricaRichieste() {
+    async function caricaAssegnazioni() {
 
       // ---- PASSO 4 – PRENDERE IL TOKEN ----
       // È quello che Login.jsx ha salvato con localStorage.setItem("token", ...).
@@ -98,16 +98,16 @@ function PaginaDipendente() {
         // .json() trasforma il testo della risposta in un array di oggetti
         // { id, corso: { titolo, durataOre, ... }, categoria, dataAssegnazione,
         //   dataScadenza, stato, dataCompletamento, ... }.
-        // setRichieste aggiorna lo stato → React ridisegna → la tabella si riempie.
+        // setAssegnazioni aggiorna lo stato → React ridisegna → la tabella si riempie.
         const dati = await risposta.json()
-        setRichieste(dati)
+        setAssegnazioni(dati)
         setErrore("")
       } catch {
         setErrore("Il server non risponde. Hai avviato il backend?")
       }
     }
 
-    caricaRichieste()   // la chiamiamo subito
+    caricaAssegnazioni()   // la chiamiamo subito
   }, [filtri])
   // [filtri] invece di []: l'effetto riparte anche ogni volta che si
   // cambia un filtro, così la tabella si aggiorna da sola.
@@ -166,15 +166,15 @@ function PaginaDipendente() {
       //   map scorre l'array e restituisce un array NUOVO;
       //   per l'assegnazione con lo stesso id mettiamo quella aggiornata,
       //   per le altre lasciamo quella che c'era.
-      // In React lo stato non si modifica "a mano" (richieste[3].stato = ...):
-      // si crea sempre un array nuovo e lo si passa a setRichieste.
-      // La forma  setRichieste((vecchie) => ...)  usa il valore più recente
+      // In React lo stato non si modifica "a mano" (assegnazioni[3].stato = ...):
+      // si crea sempre un array nuovo e lo si passa a setAssegnazioni.
+      // La forma  setAssegnazioni((vecchie) => ...)  usa il valore più recente
       // dello stato, anche se nel frattempo è cambiato.
       const aggiornata = await risposta.json()
-      setRichieste((vecchie) =>
+      setAssegnazioni((vecchie) =>
         vecchie.map((r) => (r.id === id ? aggiornata : r))
       )
-      // I contatori si aggiornano da soli: sono calcolati da "richieste"
+      // I contatori si aggiornano da soli: sono calcolati da "assegnazioni"
       // a ogni ridisegno (uno in meno tra i da completare, uno in più
       // tra i completati).
     } catch {
@@ -194,9 +194,9 @@ function PaginaDipendente() {
   // filter tiene solo gli elementi per cui la condizione è vera;
   // .length dice quanti sono rimasti.
   // Gli annullati non li contiamo: il referente li ha tolti, non sono più da fare.
-  const daCompletare = richieste.filter((r) => r.stato === "Assegnato").length
-  const scaduti = richieste.filter((r) => r.stato === "Scaduto").length
-  const completati = richieste.filter((r) => r.stato === "Completato").length
+  const daCompletare = assegnazioni.filter((r) => r.stato === "Assegnato").length
+  const scaduti = assegnazioni.filter((r) => r.stato === "Scaduto").length
+  const completati = assegnazioni.filter((r) => r.stato === "Completato").length
 
 
   // ============================================================
@@ -262,8 +262,8 @@ function PaginaDipendente() {
             ma la colonna con il bottone "Segna come completato".
             La tabella ci darà l'id della riga cliccata. */}
         <div style={styles.riquadro}>
-          <TabellaRichieste
-            richieste={richieste}
+          <TabellaAssegnazioni
+            assegnazioni={assegnazioni}
             mostraBottoneCompleta={true}
             onCompleta={completa}
             onDettaglio={setIdDettaglio}

@@ -1,6 +1,6 @@
 // ============================================================
 // TABELLA DEL CATALOGO CORSI – la usa PaginaCorsi (solo referente).
-// Stessa idea di TabellaRichieste: la tabella non fa fetch, dice solo
+// Stessa idea di TabellaAssegnazioni: la tabella non fa fetch, dice solo
 // alla pagina quale bottone è stato cliccato e su quale corso.
 //
 // Props:
@@ -13,7 +13,7 @@
 import Bottoni from "./Bottoni"
 
 
-// ---- STILI (gli stessi di TabellaRichieste) ----
+// ---- STILI (gli stessi di TabellaAssegnazioni) ----
 const styles = {
   tabella: {
     width: "100%",

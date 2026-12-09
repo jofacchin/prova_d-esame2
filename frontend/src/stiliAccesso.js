@@ -3,7 +3,7 @@
 // Le due pagine hanno lo stesso aspetto (sfondo, riquadro di vetro,
 // campi con icona), quindi gli stili li scriviamo una volta sola qui
 // e li importiamo in entrambe con  import styles from "./stiliAccesso"
-// (come stiliPagine.js per PaginaDipendente e PaginaResponsabile).
+// (come stiliPagine.js per le pagine dopo il login).
 //
 // In React lo stile "inline" è un oggetto JavaScript:
 // le proprietà CSS si scrivono in camelCase (min-height → minHeight)

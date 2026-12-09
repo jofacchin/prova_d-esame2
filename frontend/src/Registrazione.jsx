@@ -10,7 +10,7 @@
 //             400 { errore } se un dato non va bene
 //             409 { errore: "Email già registrata" }
 // Il ruolo NON lo mandiamo: il backend crea sempre un "Dipendente"
-// (sarebbe pericoloso lasciar scegliere al browser di essere Responsabile).
+// (sarebbe pericoloso lasciar scegliere al browser di essere Referente).
 // La registrazione NON restituisce il token: dopo, si fa il login.
 // ============================================================
 

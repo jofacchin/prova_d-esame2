@@ -4,9 +4,11 @@
 // ============================================================
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import TabellaRichieste from "./TabellaRichieste"
+import TabellaAssegnazioni from "./TabellaAssegnazioni"
 import Bottoni from "./Bottoni"
-import { LogOut, Plus, BookOpen } from "lucide-react"   // icone di "Esci", "Nuova assegnazione" e "Catalogo corsi"
+import { Plus } from "lucide-react"                       // icona di "Nuova assegnazione"
+// DIFFERENZA: il menu del referente (le sue pagine ed "Esci").
+import MenuReferente from "./MenuReferente"
 // DIFFERENZA: solo il referente ha il form per assegnare (o modificare) un corso.
 import FormAssegnazione from "./FormAssegnazione"
 // DIFFERENZA: le tendine per filtrare le assegnazioni.
@@ -236,11 +238,7 @@ function PaginaReferente() {
   }
 
 
-  // ESCI (uguale al dipendente)
-  function esci() {
-    localStorage.removeItem("token")
-    navigate("/")
-  }
+  // ESCI: ora sta in MenuReferente, in comune con le altre pagine del referente.
 
   // CONTATORI (come nel dipendente, più gli annullati)
   const assegnati  = assegnazioni.filter((a) => a.stato === "Assegnato").length
@@ -257,45 +255,24 @@ function PaginaReferente() {
     <div style={styles.pagina}>
       <div style={styles.contenitore}>
 
+        <MenuReferente />
+
         <header style={styles.intestazione}>
           <div>
             <h1 style={styles.titolo}>Tutte le assegnazioni</h1>
             <p style={styles.sottotitolo}>I corsi assegnati ai dipendenti e il loro stato</p>
           </div>
-          {/* I due bottoni stanno in un <div> con display flex: così
-              l'intestazione ha ancora due soli figli (titolo e bottoni)
-              e space-between li tiene ai due lati. */}
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            {/* Porta alla pagina del catalogo (Route "/referente/corsi" in App.jsx). */}
-            <Bottoni
-              testo={<><BookOpen size={18} /> Catalogo corsi</>}
-              onClick={() => navigate("/referente/corsi")}
-              type="button"
-              variante="fantasmino"
-              dimensione="piccolo"
-            />
 
-            {/* () => setMostraForm(true) è una funzione che verrà eseguita
-                AL CLICK. Scrivere onClick={setMostraForm(true)} la
-                eseguirebbe subito, mentre React disegna la pagina. */}
-            <Bottoni
-              testo={<><Plus size={18} /> Nuova assegnazione</>}
-              onClick={apriNuova}
-              type="button"
-              variante="primario"
-              dimensione="piccolo"
-            />
-
-            {/* Il tuo componente Bottoni: onClick={esci} esegue esci() al click.
-                variante e dimensione cambiali tu come preferisci. */}
-            <Bottoni
-              testo={<><LogOut size={18} /> Esci</>}
-              onClick={esci}
-              type="button"
-              variante="abbinato"
-              dimensione="piccolo"
-            />
-          </div>
+          {/* onClick={apriNuova} passa la funzione, che verrà eseguita AL CLICK.
+              Scrivere onClick={apriNuova()} la eseguirebbe subito,
+              mentre React disegna la pagina. */}
+          <Bottoni
+            testo={<><Plus size={18} /> Nuova assegnazione</>}
+            onClick={apriNuova}
+            type="button"
+            variante="primario"
+            dimensione="piccolo"
+          />
         </header>
 
         {/* IL FORM: compare solo se mostraForm è true.
@@ -341,8 +318,8 @@ function PaginaReferente() {
         {errore && <p style={styles.errore}>{errore}</p>}
 
         <div style={styles.riquadro}>
-          <TabellaRichieste
-            richieste={assegnazioni}
+          <TabellaAssegnazioni
+            assegnazioni={assegnazioni}
             mostraDipendente={true}
             mostraBottoniReferente={true}
             // Passiamo alla tabella le funzioni da chiamare al click:

@@ -2,7 +2,6 @@
 // FORM PER CREARE O MODIFICARE UN'ASSEGNAZIONE
 // Lo usa PaginaReferente: compare quando si clicca "Nuova assegnazione"
 // oppure "Modifica" su una riga della tabella.
-// È nato da FormNuovaRichiesta.jsx: stessa struttura, campi diversi.
 //
 // Riceve tre "props":
 //   assegnazione     → null per una NUOVA assegnazione; per una MODIFICA
@@ -196,7 +195,7 @@ function FormAssegnazione({ assegnazione = null, onSalvata, onAnnulla }) {
     // (è il comportamento normale di un <form>).
     e.preventDefault()
 
-    // Se una richiesta è già partita, ignoriamo il secondo click
+    // Se l'invio è già partito, ignoriamo il secondo click
     // (altrimenti si creerebbero due assegnazioni uguali).
     if (invioInCorso) return
 
@@ -221,7 +220,7 @@ function FormAssegnazione({ assegnazione = null, onSalvata, onAnnulla }) {
 
     try {
       // ---- La fetch ----
-      // Come in FormNuovaRichiesta: method, Content-Type e body.
+      // Come in ogni POST: method, Content-Type e body.
       // Cambiano solo indirizzo e metodo: con l'operatore ternario
       // (condizione ? se vero : se falso) scegliamo quelli giusti.
       //

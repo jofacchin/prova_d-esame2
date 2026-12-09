@@ -1,5 +1,5 @@
 // ============================================================
-// STILI IN COMUNE tra PaginaDipendente e PaginaResponsabile.
+// STILI IN COMUNE tra le pagine (PaginaDipendente, PaginaReferente, PaginaCorsi, ...).
 // Le due pagine hanno lo stesso aspetto: invece di copiare gli stessi
 // stili in due file, li scriviamo UNA volta qui e li importiamo:
 //   import styles from "./stiliPagine"
@@ -60,7 +60,7 @@ const styles = {
     opacity: 0.75,
   },
 
-  // Riga di "contatori" (In attesa, Approvate, Rifiutate).
+  // Riga di "contatori" (es. Da completare, Scaduti, Completati).
   // flexWrap: "wrap" li manda a capo se lo schermo è stretto.
   contatori: {
     display: "flex",
