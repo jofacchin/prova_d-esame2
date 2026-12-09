@@ -13,13 +13,12 @@ function mappaUtente(utente) {
   };
 }
 
-// Passo 5: registrazione ("tutti possono creare un account").
+// Registrazione:
 //   1. controlla che nome, cognome, email e password ci siano e siano validi (errore 400);
 //   2. trasforma la password in hash con bcrypt;
 //   3. salva l'utente: se l'email esiste già PostgreSQL dà l'errore 23505 -> 409.
 //   Il ruolo NON viene letto dal body: lo mette il database con il DEFAULT 'Dipendente'.
-//   Così nessuno può registrarsi da solo come Referente. Funziona già con il
-//   nuovo database, non serve cambiare niente.
+//   Così nessuno può registrarsi da solo come Referente.
 export async function registra({ nome, cognome, email, password }) {
   if (
     typeof nome !== 'string' ||
@@ -67,13 +66,12 @@ export async function registra({ nome, cognome, email, password }) {
   }
 }
 
-// Passo 6: login ("tutti, con il loro ruolo, possono accedere").
-//   1. cerca l'utente per email (passo 7);
+// Login:
+//   1. cerca l'utente per email;
 //   2. confronta la password con l'hash: se l'utente non c'è o la password è
 //      sbagliata risponde 401 "Credenziali non valide";
-//   3. crea il token con dentro id e ruolo (passo 8) e lo restituisce insieme
-//      a { id, email, ruolo }. Il ruolo è letto dal database, quindi arriva
-//      già 'Dipendente' o 'Referente': non serve cambiare niente.
+//   3. crea il token con dentro id e ruolo e lo restituisce insieme
+//      a { id, email, ruolo }.
 export async function login({ email, password }) {
   if (typeof email !== 'string' || typeof password !== 'string') {
     throw new ErroreHttp(400, 'Email e password sono obbligatorie');
@@ -88,6 +86,12 @@ export async function login({ email, password }) {
     token: firmaToken(utente),
     utente: { id: utente.utente_id, email: utente.email, ruolo: utente.ruolo },
   };
+}
+
+// Il ruolo (solo referenti) lo controlla la rotta.
+export async function dipendenti() {
+  const righe = await utentiRepository.trovaDipendenti();
+  return righe.map(mappaUtente);
 }
 
 export async function profilo(utenteId) {

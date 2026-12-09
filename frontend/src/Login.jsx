@@ -119,12 +119,6 @@ function Login() {
       // esiste la variabile "dati" e solo qui sappiamo che il login è riuscito.
       // Il backend ci ha detto il ruolo: lo usiamo per scegliere la pagina.
       // (Gli indirizzi sono quelli scritti nelle <Route> di App.jsx.)
-      // Passo 10: nel frontend va cambiato questo confronto.
-      // Il backend ora manda ruolo "Referente"
-      // anche un referente finirebbe sulla pagina del dipendente. Diventa:
-      //   if (dati.utente.ruolo === "Referente") {
-      //     navigate("/referente")
-      // e in App.jsx si aggiunge la <Route path="/referente" ...> con la sua pagina.
       if (dati.utente.ruolo === "Referente") {
         navigate("/referente")
       } else {

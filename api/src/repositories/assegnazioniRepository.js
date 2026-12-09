@@ -1,16 +1,16 @@
 import { pool } from '../config/db.js';
 
-// Passo 15 (fatto): il repository delle assegnazioni. Contiene SOLO le query SQL,
+// Il repository delle assegnazioni. Contiene SOLO le query SQL,
 // sempre parametrizzate ($1, $2...): le regole (chi può fare cosa, 400/404/409)
 // stanno nel service.
 
-// Passo 15a: lo stato "Scaduto" non è salvato nel database: si calcola.
+// Lo stato "Scaduto" non è salvato nel database: si calcola.
 // Un'assegnazione ancora 'Assegnato' con la scadenza già passata viene mostrata
 // come 'Scaduto'. È una costante perché serve sia nella SELECT sia nel filtro per stato.
 const STATO = `CASE WHEN a.stato = 'Assegnato' AND a.data_scadenza < CURRENT_DATE
                     THEN 'Scaduto' ELSE a.stato END`;
 
-// Passo 15b: la SELECT comune a tutte le letture. Unisce l'assegnazione al corso,
+// La SELECT comune a tutte le letture. Unisce l'assegnazione al corso,
 // alla categoria e al dipendente, e contiene i campi che la traccia vuole vedere:
 // titolo, categoria, durata, data di assegnazione, scadenza, stato, completamento.
 // to_char fa uscire le DATE come testo 'AAAA-MM-GG', senza problemi di fuso orario.
@@ -29,8 +29,7 @@ const SELEZIONE_ASSEGNAZIONI = `
     JOIN categorie_corso c ON c.categoria_id = co.categoria_id
     JOIN utenti u          ON u.utente_id = a.utente_id`;
 
-// Passo 15c: un solo elenco con tutti i filtri della traccia (sostituisce
-// trovaTutte, trovaPerUtente e trovaInAttesa del progetto vecchio).
+// Un solo elenco con tutti i filtri della traccia.
 // Se un filtro manca si passa null: "$1 IS NULL" è vero e quella riga del WHERE
 // non scarta niente. ::int, ::text, ::date dicono a PostgreSQL il tipo del
 // parametro anche quando è null.
@@ -49,7 +48,7 @@ export async function trovaConFiltri({ utenteId, stato, categoriaId, corsoId, sc
   return rows;
 }
 
-// Passo 15d: una sola assegnazione (undefined se l'id non esiste).
+// Una sola assegnazione (undefined se l'id non esiste).
 export async function trovaPerId(id) {
   const { rows } = await pool.query(
     `${SELEZIONE_ASSEGNAZIONI}
@@ -59,7 +58,7 @@ export async function trovaPerId(id) {
   return rows[0];
 }
 
-// Passo 15e: il REFERENTE assegna un corso a un dipendente.
+// Il REFERENTE assegna un corso a un dipendente.
 // stato e data_assegnazione non si passano: li mette il database con i DEFAULT
 // ('Assegnato' e CURRENT_DATE). Restituisce l'id della nuova assegnazione.
 export async function inserisci({ corsoId, utenteId, dataScadenza, referenteId }) {
@@ -72,7 +71,7 @@ export async function inserisci({ corsoId, utenteId, dataScadenza, referenteId }
   return rows[0].assegnazione_id;
 }
 
-// Passo 15f: modifica. "AND stato = 'Assegnato'" sta DENTRO la query: se nel
+// Modifica. "AND stato = 'Assegnato'" sta DENTRO la query: se nel
 // frattempo qualcuno l'ha completata o annullata, non si aggiorna niente e
 // rowCount è 0 (il service risponde 409). Vale anche per le "Scaduto", che nel
 // database sono salvate come 'Assegnato'.
@@ -86,7 +85,7 @@ export async function aggiorna(id, { corsoId, utenteId, dataScadenza }) {
   return rowCount > 0;
 }
 
-// Passo 15g: elimina (solo referente). false se l'id non esiste.
+// Elimina (solo referente). false se l'id non esiste.
 export async function elimina(id) {
   const { rowCount } = await pool.query(
     'DELETE FROM assegnazione_corso WHERE assegnazione_id = $1',
@@ -95,8 +94,7 @@ export async function elimina(id) {
   return rowCount > 0;
 }
 
-// Passo 15h: completa e annulla prendono il posto di approva/rifiuta.
-// Stesso schema di aggiorna: la condizione sullo stato è nella query e
+// Completa e annulla: stesso schema di aggiorna, la condizione sullo stato è nella query e
 // rowCount > 0 dice se il cambio è avvenuto.
 //
 // completa: "utente_id = $2" (l'id del dipendente preso dal token) fa rispettare
@@ -112,7 +110,7 @@ export async function completa(id, utenteId) {
   return rowCount > 0;
 }
 
-// annulla (solo referente): la riga resta, con stato 'Annullato'.
+// Annulla (solo referente): la riga resta, con stato 'Annullato'.
 export async function annulla(id) {
   const { rowCount } = await pool.query(
     `UPDATE assegnazione_corso

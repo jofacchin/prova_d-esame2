@@ -33,16 +33,10 @@ export function richiediRuolo(...ruoliAmmessi) {
   };
 }
 
-// Passo 9 (fatto): il valore del ruolo è giusto, 'Referente' come nel database.
-// Passo 13 (fatto): la costante si chiamava soloResponsabili, ora soloReferenti come
-// il ruolo. Va importata con questo nome nei file routes/ (oggi richiesteRoutes.js).
 // richiediRuolo('Referente') crea un middleware: se il ruolo nel token non è
 // 'Referente' risponde 403, altrimenti chiama next() e la richiesta prosegue.
-// Servono tutte e due le costanti, la traccia divide le operazioni così:
 //   soloReferenti:  catalogo corsi, assegnare/modificare/annullare/eliminare
 //                   assegnazioni, elenco dipendenti, statistiche;
 //   soloDipendenti: completare un'assegnazione (PUT .../completa).
-// Il resto del file (autentica, richiediRuolo) non cambia: legge il ruolo dal token
-// e non dipende dalle tabelle.
 export const soloReferenti = richiediRuolo('Referente');
 export const soloDipendenti = richiediRuolo('Dipendente');

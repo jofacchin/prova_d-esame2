@@ -14,6 +14,19 @@ export function leggiId(valore) {
   return id;
 }
 
+// Legge un id facoltativo dalla query string (che è sempre testo):
+// vuoto o assente -> undefined (nessun filtro), non valido -> 400.
+export function leggiFiltroId(valore, nome) {
+  if (valore === undefined || valore === '') {
+    return undefined;
+  }
+  const id = /^\d+$/.test(valore) ? Number(valore) : NaN;
+  if (!isIdValido(id)) {
+    throw new ErroreHttp(400, `Il filtro ${nome} deve essere un intero positivo`);
+  }
+  return id;
+}
+
 export function isDataValida(valore) {
   if (typeof valore !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valore)) {
     return false;

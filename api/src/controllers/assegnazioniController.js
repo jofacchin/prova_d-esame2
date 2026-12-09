@@ -1,50 +1,41 @@
-import * as richiesteService from '../services/assegnazioniService.js';
+import * as assegnazioniService from '../services/assegnazioniService.js';
 import { leggiId } from '../utils/validazione.js';
 
-// Passo 17: il controller non contiene regole, quindi cambia poco.
-// - Rinominare il file in assegnazioniController.js e importare assegnazioniService.
-// - elenco passa anche i filtri, che arrivano nella query string (?stato=...&categoriaId=...):
-//     res.json(await assegnazioniService.elenco(req.utente, req.query));
-//   req.query contiene solo TESTO: la conversione e la validazione le fa il service (passo 16f).
-// - Togliere daApprovare, approva e rifiuta (passi 16g e 16m).
-// - Aggiungere completa e annulla, scritti come approva:
-//     export async function completa(req, res) {
-//       res.json(await assegnazioniService.completa(leggiId(req.params.id), req.utente));
-//     }
-//     export async function annulla(req, res) {
-//       res.json(await assegnazioniService.annulla(leggiId(req.params.id)));
-//     }
-// leggiId, req.body e req.utente (dal token) si usano esattamente come prima.
+// Il controller non contiene regole. Ogni funzione:
+//   1. legge dalla richiesta quello che serve:
+//        req.params.id -> l'id nell'indirizzo (/api/assegnazioni-corsi/7), controllato con leggiId (400 se non valido)
+//        req.query     -> i filtri dopo il "?" (?stato=Completato&categoriaId=2), sempre TESTO
+//        req.body      -> il JSON inviato (POST e PUT)
+//        req.utente    -> { id, ruolo } preso dal token dal middleware "autentica"
+//   2. chiama il service;
+//   3. scrive la risposta: 200 con il JSON (res.json), 201 per una creazione, 204 senza corpo per un'eliminazione.
+// Gli errori (ErroreHttp) lanciati dal service arrivano da soli al middleware gestioneErrori.
 
 export async function elenco(req, res) {
-  res.json(await richiesteService.elenco(req.utente));
-}
-
-export async function daApprovare(req, res) {
-  res.json(await richiesteService.daApprovare());
+  res.json(await assegnazioniService.elenco(req.utente, req.query));
 }
 
 export async function dettaglio(req, res) {
-  res.json(await richiesteService.dettaglio(leggiId(req.params.id), req.utente));
+  res.json(await assegnazioniService.dettaglio(leggiId(req.params.id), req.utente));
 }
 
 export async function crea(req, res) {
-  res.status(201).json(await richiesteService.crea(req.body ?? {}, req.utente));
+  res.status(201).json(await assegnazioniService.crea(req.body ?? {}, req.utente));
 }
 
 export async function modifica(req, res) {
-  res.json(await richiesteService.modifica(leggiId(req.params.id), req.body ?? {}, req.utente));
+  res.json(await assegnazioniService.modifica(leggiId(req.params.id), req.body ?? {}));
 }
 
 export async function elimina(req, res) {
-  await richiesteService.elimina(leggiId(req.params.id), req.utente);
+  await assegnazioniService.elimina(leggiId(req.params.id));
   res.status(204).end();
 }
 
-export async function approva(req, res) {
-  res.json(await richiesteService.approva(leggiId(req.params.id), req.utente));
+export async function completa(req, res) {
+  res.json(await assegnazioniService.completa(leggiId(req.params.id), req.utente));
 }
 
-export async function rifiuta(req, res) {
-  res.json(await richiesteService.rifiuta(leggiId(req.params.id), req.utente));
+export async function annulla(req, res) {
+  res.json(await assegnazioniService.annulla(leggiId(req.params.id)));
 }

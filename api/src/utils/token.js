@@ -1,9 +1,8 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
 
-// Passo 8: il token contiene { sub: id dell'utente, ruolo }.
-// Il ruolo viene copiato così com'è dal database ('Dipendente' o 'Referente'),
-// quindi qui non serve cambiare niente.
+// Il token contiene { sub: id dell'utente, ruolo }; il ruolo viene copiato
+// dal database ('Dipendente' o 'Referente').
 export function firmaToken(utente) {
   return jwt.sign(
     { sub: String(utente.utente_id), ruolo: utente.ruolo },

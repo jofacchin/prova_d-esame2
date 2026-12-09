@@ -1,40 +1,34 @@
 import { Router } from 'express';
-import * as richiesteController from '../controllers/assegnazioniController.js';
-// Passo 13 (fatto): qui si importa soloReferenti (prima soloResponsabili).
-// Passo 18: rinominare il file in assegnazioniRoutes.js.
+import * as assegnazioniController from '../controllers/assegnazioniController.js';
 import { autentica, soloDipendenti, soloReferenti } from '../middlewares/autenticazione.js';
 
 const router = Router();
 
-// Tutte le rotte di questo file richiedono il login: resta così
+// Le rotte delle assegnazioni, montate su /api/assegnazioni-corsi (routes/index.js).
+
+// Tutte le rotte di questo file richiedono il login
 // (traccia: "nessuna API pubblica prevista", a parte registrazione e login).
 router.use(autentica);
 
-// Passo 18a: le rotte diventano quelle dell'esempio della traccia
-// (montate su /api/assegnazioni-corsi al passo 19):
-//
-//   GET    /               tutti           elenco con filtri; il dipendente vede solo le sue (passo 16f)
-//   GET    /:id            tutti           dettaglio; 404 se è di un altro dipendente
-//   POST   /               soloReferenti   assegnare un corso         (oggi: soloDipendenti!)
+// Le 7 operazioni della traccia:
+//   GET    /               tutti           elenco con filtri; il dipendente vede solo le sue (service)
+//   GET    /:id            tutti           dettaglio; 404 se è di un altro dipendente (service)
+//   POST   /               soloReferenti   assegnare un corso a un dipendente
 //   PUT    /:id            soloReferenti   modificare un'assegnazione
 //   DELETE /:id            soloReferenti   eliminare un'assegnazione
-//   PUT    /:id/completa   soloDipendenti  segnare come completato (solo le proprie)
+//   PUT    /:id/completa   soloDipendenti  segnare come completato (solo le proprie: service e query)
 //   PUT    /:id/annulla    soloReferenti   annullare un'assegnazione
 //
-// Si tolgono /da-approvare, /:id/approva e /:id/rifiuta.
-// Il controllo del ruolo sta qui, nella rotta: la traccia dice che non basta
-// nascondere il bottone nel frontend, è il backend che deve rispondere 403.
-// Regola che resta valida: le rotte con un percorso fisso (es. /da-approvare)
-// vanno scritte PRIMA di quelle con parametro (/:id), altrimenti Express
-// prenderebbe "da-approvare" come se fosse un id. /:id/completa non ha questo
-// problema: ha un pezzo in più e non si confonde con /:id.
-router.get('/', richiesteController.elenco);
-router.get('/da-approvare', soloReferenti, richiesteController.daApprovare);
-router.get('/:id', richiesteController.dettaglio);
-router.post('/', soloDipendenti, richiesteController.crea);
-router.put('/:id', richiesteController.modifica);
-router.delete('/:id', richiesteController.elimina);
-router.put('/:id/approva', soloReferenti, richiesteController.approva);
-router.put('/:id/rifiuta', soloReferenti, richiesteController.rifiuta);
+// Il RUOLO si controlla qui, nella rotta (403): non basta nascondere il bottone
+// nel frontend. Per modifica, elimina e annulla il service non ricontrolla il ruolo.
+// Una rotta con un percorso fisso (es. /riepilogo) va scritta PRIMA di /:id,
+// altrimenti Express prenderebbe "riepilogo" come se fosse un id.
+router.get('/', assegnazioniController.elenco);
+router.get('/:id', assegnazioniController.dettaglio);
+router.post('/', soloReferenti, assegnazioniController.crea);
+router.put('/:id', soloReferenti, assegnazioniController.modifica);
+router.delete('/:id', soloReferenti, assegnazioniController.elimina);
+router.put('/:id/completa', soloDipendenti, assegnazioniController.completa);
+router.put('/:id/annulla', soloReferenti, assegnazioniController.annulla);
 
 export default router;

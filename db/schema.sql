@@ -2,45 +2,11 @@
 -- Assegnazione corsi in un'azienda: schema del database
 -- PostgreSQL 17
 --
--- Esecuzione (da eseguire in un database dedicato):
---   psql -U utente_app -d corsi -f db/schema.sql
+-- Esecuzione: database "corsi", comandi nel README ("Come avviare il progetto").
 --
 -- ATTENZIONE: lo script elimina e ricrea le tabelle, quindi cancella
 -- tutti i dati presenti. Serve a poter ripartire da zero durante lo sviluppo.
 -- =====================================================================
-
--- Passo 1: caricare il NUOVO database "corsi" ACCANTO al vecchio "permessi".
---   Un solo server PostgreSQL (il container app-permessi-postgres, porta 5433)
---   può contenere più database: "permessi" resta com'è, "corsi" si aggiunge.
---
---   NON usare "docker compose down -v": -v cancella il volume pgdata e con lui
---   il database "permessi", che serve ancora.
---
---   Il comando "psql ... -f db/schema.sql" scritto sopra non va bene così:
---   psql non è installato sul Mac, il database è dentro il container.
---   I comandi vanno lanciati dalla cartella del progetto:
---     cd ~/Desktop/"prova_d'esame2"
---   (le virgolette servono per l'apostrofo nel nome della cartella).
---
---   1a. Accendere Docker Desktop, poi il container (a ogni riavvio, non cancella niente):
---         docker compose up -d
---   1b. Creare il database, UNA volta sola ("already exists" = c'è già, va bene):
---         docker exec -i app-permessi-postgres psql -U utente_app -d permessi -c "CREATE DATABASE corsi"
---   1c. Creare tabelle e dati, prima lo schema e poi il seed.
---       Si rilanciano tutti e due ogni volta che si cambia schema.sql o seed.sql:
---         docker exec -i app-permessi-postgres psql -U utente_app -d corsi < db/schema.sql
---         docker exec -i app-permessi-postgres psql -U utente_app -d corsi < db/seed.sql
---       ("<" manda il file del Mac dentro il container.)
---   1d. Controllare: devono esserci 4 tabelle.
---         docker exec -i app-permessi-postgres psql -U utente_app -d corsi -c "\dt"
---   1e. In api/.env cambiare la fine di DATABASE_URL da .../permessi a .../corsi
---       (per tornare al vecchio, rimettere /permessi) e riavviare npm run dev:
---       le modifiche al .env non vengono lette finché il server non riparte.
---
---   Nota: docker-compose.yml monta questo file come 01_schema.sql, ma Docker lo
---   esegue da solo solo quando il volume è vuoto, e nel database POSTGRES_DB
---   ("permessi"). Il volume oggi è già pieno, quindi non succede: per "corsi"
---   lo script si lancia sempre a mano come al punto 1c.
 
 BEGIN;
 
@@ -53,11 +19,8 @@ DROP TABLE IF EXISTS utenti;
 -- Utenti
 -- La password non viene mai salvata in chiaro: si salva solo l'hash bcrypt.
 -- ---------------------------------------------------------------------
--- Passo 2: questa è l'unica tabella che serve a registrazione e login.
---   Le colonne sono le stesse del database vecchio, quindi le query del
---   backend funzionano ancora. Cambia solo il ruolo: ora i valori ammessi sono
---   'Dipendente' e 'Referente' (nel vecchio progetto c'era 'Responsabile'). Il DEFAULT 'Dipendente' fa sì che chi si registra
---   da solo diventi Dipendente; i Referenti si creano nel seed (o con un UPDATE).
+-- Ruoli ammessi: 'Dipendente' e 'Referente'. Il DEFAULT 'Dipendente' fa sì che
+-- chi si registra da solo diventi Dipendente; i Referenti si creano nel seed.
 CREATE TABLE utenti (
     utente_id      INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nome           VARCHAR(50)  NOT NULL CHECK (btrim(nome) <> ''),
@@ -114,18 +77,14 @@ CREATE TABLE corsi (
            CHECK ((stato = 'Completato') = (data_completamento IS NOT NULL))
    );
 
---   Perché così, da saper spiegare:
---   - data_assegnazione diventa DATE (non TIMESTAMPTZ): si confronta con la scadenza
+--   - data_assegnazione è DATE (non TIMESTAMPTZ): si confronta con la scadenza
 --     e le statistiche raggruppano per mese, l'ora non serve.
---   - i tre CHECK sono le validazioni della traccia ("scadenza e completamento non
---     prima dell'assegnazione") più la coerenza: Completato <=> c'è la data di completamento.
---   - "Scaduto" è ammesso dal CHECK ma conviene NON salvarlo: si CALCOLA nelle query
---     (Assegnato + scadenza passata = Scaduto, vedi passo 15a). Così non serve
---     aggiornare il database ogni giorno.
+--   - i tre CHECK impediscono scadenza e completamento prima dell'assegnazione
+--     e legano lo stato Completato alla presenza della data di completamento.
+--   - "Scaduto" non viene salvato: si calcola nelle query (Assegnato + scadenza
+--     passata = Scaduto), così non serve aggiornare il database ogni giorno.
 --   - corso_id non ha ON DELETE: PostgreSQL rifiuta di cancellare un corso che ha
---     assegnazioni (errore 23503). È già la regola "un corso non può essere eliminato
---     se ha assegnazioni collegate": il service la traduce in 409 (passo 20).
---   Dopo ogni modifica a questo file: rilanciare schema e seed (punto 1c).
+--     assegnazioni (errore 23503), che il service traduce in 409.
 
 
 COMMIT;

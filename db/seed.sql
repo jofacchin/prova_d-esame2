@@ -1,7 +1,6 @@
 -- =====================================================================
 --  Assegnazione corsi in un'azienda: dati di test
--- Da eseguire dopo schema.sql, dalla cartella del progetto (vedi passo 1 in schema.sql):
---   docker exec -i app-permessi-postgres psql -U utente_app -d corsi < db/seed.sql
+-- Da eseguire dopo schema.sql (comandi nel README).
 --
 -- Tutti gli utenti hanno la stessa password: Password123!
 -- (hash bcrypt con costo 12, generati con bcryptjs)

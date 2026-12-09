@@ -2,7 +2,7 @@
 
 Progetto per la simulazione della prova d'esame. La traccia completa è in [traccia-esame.md](traccia-esame.md).
 
-Il progetto nasce da una copia dell'app fatta in classe, **"Richiesta e approvazione di permessi lavorativi"**, e la stiamo trasformando per la nuova traccia. Per questo molti file del backend usano ancora i nomi vecchi (`richieste`, `Responsabile`, ...). Nel codice ci sono commenti che iniziano con **`Passo N:`**: indicano in che ordine e come va cambiato ogni file. Non sono codice da eseguire.
+Il progetto nasce da una copia dell'app fatta in classe, **"Richiesta e approvazione di permessi lavorativi"**, e la stiamo trasformando per la nuova traccia. Per questo molti file del backend usano ancora i nomi vecchi (`richieste`, `Responsabile`, ...). Nel codice del backend e del database ci sono commenti che spiegano cosa fa ogni parte.
 
 ## Struttura
 
@@ -65,39 +65,33 @@ Tutti gli utenti hanno la password `Password123!`.
 
 ### 7 dicembre: le API di registrazione e login
 
-- Abbiamo seguito il percorso di una richiesta di login nel backend e l'abbiamo annotato con i **passi 1–10**.
+- Abbiamo seguito il percorso di una richiesta di login nel backend e l'abbiamo annotato con dei commenti.
 - Abbiamo scoperto che il database era cambiato: la tabella `utenti` ha le stesse colonne di prima, ma il ruolo ora è `Referente` invece di `Responsabile`.
-- Risultato: registrazione e login funzionano già con il nuovo database. Chi si registra diventa sempre `Dipendente`, perché il ruolo non viene mai preso dal browser ma dal `DEFAULT` della tabella. Vanno cambiati solo i due punti che confrontano il nome del ruolo: il middleware (passo 9) e `Login.jsx` (passo 10).
+- Risultato: registrazione e login funzionano già con il nuovo database. Chi si registra diventa sempre `Dipendente`, perché il ruolo non viene mai preso dal browser ma dal `DEFAULT` della tabella. Vanno cambiati solo i due punti che confrontano il nome del ruolo: il middleware e `Login.jsx`.
 
 ### 8 dicembre: database nuovo, traccia e piano di lavoro
 
 - Il nome del ruolo è stato sostituito in tutto il progetto (`Responsabile` → `Referente`). Abbiamo corretto i commenti che dopo la sostituzione non avevano più senso ("'Referente', non 'Referente'").
 - Abbiamo riletto `seed.sql`, `autenticazione.js` e i file delle richieste, scrivendo nei commenti cosa cambiare.
 - Nel service delle richieste abbiamo trovato **due errori che lo mandano in crash**: usa `corsoRepository`, che non è importato, e in `modifica` legge `richiesta.stato`, una variabile che non esiste.
-- Per tenere anche il database vecchio abbiamo scelto di creare il database `corsi` **nello stesso container** invece di un secondo container su un'altra porta: è più semplice e non serve cambiare `docker-compose.yml`. I comandi sono nella sezione "Come avviare" e nel commento del passo 1 di `schema.sql`.
+- Per tenere anche il database vecchio abbiamo scelto di creare il database `corsi` **nello stesso container** invece di un secondo container su un'altra porta: è più semplice e non serve cambiare `docker-compose.yml`. I comandi sono nella sezione "Come avviare".
 - Abbiamo trascritto la traccia in [traccia-esame.md](traccia-esame.md).
-- Abbiamo riscritto i commenti dei **passi 11–23** seguendo la traccia: stati, campi, rotte e regole di sicurezza.
+- Abbiamo riscritto i commenti seguendo la traccia: stati, campi, rotte e regole di sicurezza.
 
-## Mappa dei passi nel codice
+## Dove si trova cosa
 
-| Passo | File | Cosa fare |
-|---|---|---|
-| 1–2 | `db/schema.sql` | Come caricare il database `corsi`; la tabella `utenti` va già bene |
-| 3–8 | `utentiRoutes.js`, `utentiController.js`, `utentiService.js`, `utentiRepository.js`, `token.js` | Registrazione e login: già funzionanti |
-| 9, 13 | `middlewares/autenticazione.js` | Rinominare `soloResponsabili` in `soloReferenti` |
-| 10 | `frontend/src/Login.jsx` | Dopo il login, il referente va alla sua pagina |
-| 11 | `db/schema.sql` | Rifare `assegnazione_corso` secondo la traccia (la `CREATE TABLE` è nel commento) |
-| 12 | `db/seed.sql` | Riscrivere le assegnazioni con tutti i casi da testare |
-| 14 | `categorieRepository.js` | Tabella `categorie_corso` |
-| 15 | `richiesteRepository.js` → `assegnazioniRepository.js` | Nuove query: un solo elenco con filtri, `completa`, `annulla` |
-| 16 | `richiesteService.js` → `assegnazioniService.js` | Regole e validazioni della traccia |
-| 17 | `richiesteController.js` → `assegnazioniController.js` | Filtri da `req.query`, `completa`, `annulla` |
-| 18 | `richiesteRoutes.js` → `assegnazioniRoutes.js` | Le 7 rotte della traccia, con il ruolo giusto su ognuna |
-| 19 | `routes/index.js` | Montare le rotte su `/api/assegnazioni-corsi` |
-| 20 | file nuovi `corsi*.js` | Catalogo corsi: CRUD, disattiva, filtri |
-| 21 | `utentiRoutes.js` | `GET /api/utenti/dipendenti` (solo referenti) |
-| 22 | file nuovi `statistiche*.js` | `GET /api/statistiche/academy` con la query già scritta nel commento |
-| 23 | `mock.http`, README, frontend | Aggiornare richieste di prova, documentazione e `fetch` |
+| File | Contenuto |
+|---|---|
+| `db/schema.sql` | Tabelle `utenti`, `categorie_corso`, `corsi`, `assegnazione_corso` con i vincoli |
+| `db/seed.sql` | Utenti, categorie, corsi e assegnazioni di prova |
+| `utentiRoutes.js`, `utentiController.js`, `utentiService.js`, `utentiRepository.js`, `token.js` | Registrazione, login, `/me`, elenco dipendenti |
+| `middlewares/autenticazione.js` | `autentica`, `soloReferenti`, `soloDipendenti` |
+| `categorieRepository.js` e file collegati | Elenco delle categorie |
+| `assegnazioni*.js` | Assegnazioni: elenco con filtri, dettaglio, crea, modifica, elimina, completa, annulla |
+| `corsi*.js` | Catalogo corsi: elenco con filtri, dettaglio, crea, modifica, elimina, disattiva |
+| `statistiche*.js` | `GET /api/statistiche/academy` |
+| `routes/index.js` | Monta i gruppi di rotte sotto `/api` |
+| `frontend/src/Login.jsx` | Dopo il login manda il referente alla sua pagina |
 
 ## Scelte da saper motivare
 
@@ -117,9 +111,12 @@ Tutti gli utenti hanno la password `Password123!`.
 | Parte | Stato |
 |---|---|
 | Registrazione, login, `/api/utenti/me` | Funzionano con il nuovo database |
-| `/api/categorie` | Da adattare (passo 14) |
-| `/api/richieste` | Non funziona: usa tabelle che nel nuovo database non esistono |
-| Corsi, elenco dipendenti, statistiche | Da scrivere |
+| `/api/categorie` | Funziona |
+| `/api/assegnazioni-corsi` | Funziona: elenco con filtri, dettaglio, crea, modifica, elimina, completa, annulla |
+| `/api/corsi` | Funziona, solo referenti: elenco con filtri, dettaglio, crea, modifica, elimina (409 se ha assegnazioni), disattiva |
+| `/api/utenti/dipendenti` | Funziona, solo referenti |
+| `/api/statistiche/academy` | Funziona, solo referenti: per mese e categoria, filtri mese, meseDa/meseA, categoriaId, utenteId |
+| `api/mock/mock.http` | Ancora con le richieste vecchie a `/api/richieste` |
 | Frontend | Ancora quello del progetto dei permessi |
 
 ## Cosa manca da fare
@@ -127,18 +124,18 @@ Tutti gli utenti hanno la password `Password123!`.
 
 
 ### Backend
-- [x ] Passo 13: `soloReferenti`.
-- [ x] Passo 14: tabella `categorie_corso` in `categorieRepository.js`.
-- [ ] Passi 15–19: assegnazioni (repository, service, controller, rotte, montaggio su `/api/assegnazioni-corsi`). Correggere i due errori del service.
-- [ ] Passo 20: API del catalogo corsi, con filtri per categoria e attivo/non attivo, disattivazione e 409 sull'eliminazione di un corso con assegnazioni.
-- [ ] Passo 21: elenco dei dipendenti per il referente.
-- [ ] Passo 22: statistiche per mese e categoria, con percentuale e filtri per mese, categoria e dipendente.
+- [x] `soloReferenti`.
+- [x] Tabella `categorie_corso` in `categorieRepository.js`.
+- [x] Assegnazioni (repository, service, controller, rotte, montaggio su `/api/assegnazioni-corsi`).
+- [x] API del catalogo corsi, con filtri per categoria e attivo/non attivo, disattivazione e 409 sull'eliminazione di un corso con assegnazioni.
+- [x] Elenco dei dipendenti per il referente.
+- [x] Statistiche per mese e categoria, con percentuale e filtri per mese, categoria e dipendente.
 - [ ] Decidere se la registrazione resta aperta a tutti o diventa solo per i referenti.
 - [ ] Eliminare il codice vecchio rimasto: `daApprovare`, `approva`, `rifiuta`, `eliminaInAttesa`, motivazione.
 - [ ] Provare ogni API con `mock.http`, compresi i casi di errore: 400, 401, 403, 404, 409.
 
 ### Frontend
-- [ ] Passo 10: dopo il login, il referente va su `/referente`; aggiornare le `Route` in `App.jsx`.
+- [ ] Dopo il login, il referente va su `/referente`; aggiornare le `Route` in `App.jsx`.
 - [ ] Dashboard diversa per ruolo, con un menu per raggiungere le pagine.
 - [ ] Proteggere le pagine riservate: senza token o con il ruolo sbagliato si torna al login.
 - [ ] **Area dipendente:**
@@ -160,7 +157,7 @@ Tutti gli utenti hanno la password `Password123!`.
 - [ ] Aggiornare questo README (sezione "Stato del progetto").
 - [ ] Aggiornare `CLAUDE.md`, che descrive ancora il progetto dei permessi.
 - [ ] Aggiornare o sostituire i file in `docs/` e `architettura.svg`, che parlano ancora di richieste e permessi.
-- [ ] Facoltativo: rinominare container e database in "corsi" in `docker-compose.yml`, `.env`, `api/.env` e `db/pgadmin/servers.json` (elenco nel commento del passo 1 di `schema.sql`).
+- [ ] Facoltativo: rinominare container e database in "corsi" in `docker-compose.yml`, `.env`, `api/.env` e `db/pgadmin/servers.json`.
 - [ ] Facoltativo, vale punti in più: deployment su un server pubblico, con nome e cognome nell'URL.
 - [ ] Per la consegna: credenziali di test (sono in questo README), istruzioni per l'avvio e codice sorgente.
 

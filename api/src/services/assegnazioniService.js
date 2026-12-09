@@ -1,245 +1,206 @@
-// Passo 16: il service va sistemato DOPO il repository (passo 15), perché lo usa.
-// Qui stanno le regole della traccia: chi può fare cosa, validazioni, errori 400/404/409.
-// Oggi è convertito a metà: alcune righe usano "corso", altre ancora "richiesta".
-// Rinominare il file in assegnazioniService.js.
-//
-// Passo 16a: gli import. Qui si importa "richiesteRepository", ma sotto il codice usa
-// "corsoRepository", che non esiste: ReferenceError -> errore 500 a ogni chiamata.
-// Diventano:
-//   import * as assegnazioniRepository from '../repositories/assegnazioniRepository.js';
-//   import * as corsiRepository from '../repositories/corsiRepository.js';   // passo 20
-//   import * as utentiRepository from '../repositories/utentiRepository.js';
-// categorieRepository qui non serve più: chi assegna sceglie un CORSO, che ha già
-// la sua categoria. Servono invece il corso (esiste? è attivo?) e il dipendente.
-// Le variabili "corso" vanno chiamate "assegnazione"/"assegnazioni": sono assegnazioni.
-import * as richiesteRepository from '../repositories/richiesteRepository.js';
-import * as categorieRepository from '../repositories/categorieRepository.js';
+// Il service delle assegnazioni: chi vede cosa, le validazioni e gli errori.
+// Il ruolo invece lo controlla la rotta (soloReferenti / soloDipendenti):
+//   400 = dati non validi, 404 = non esiste (o non è tuo), 409 = stato che non lo permette.
+// Il repository dei corsi serve a controllare "esiste ed è attivo", quello degli
+// utenti a controllare che l'assegnazione vada a un Dipendente.
+import * as assegnazioniRepository from '../repositories/assegnazioniRepository.js';
+import * as corsiRepository from '../repositories/corsiRepository.js';
+import * as utentiRepository from '../repositories/utentiRepository.js';
 import { ErroreHttp } from '../utils/ErroreHttp.js';
-import { isDataValida, isIdValido } from '../utils/validazione.js';
+import { isDataValida, isIdValido, leggiFiltroId } from '../utils/validazione.js';
 
-// Passo 16b: le costanti diventano gli stati della traccia, al posto di
-// IN_ATTESA e della motivazione:
-//   const ASSEGNATO = 'Assegnato';
-//   const STATI = ['Assegnato', 'Completato', 'Scaduto', 'Annullato'];
-// STATI serve a validare il filtro ?stato=... (traccia: "lo stato deve appartenere
-// all'insieme degli stati previsti").
-const IN_ATTESA = 'In attesa';
-const LUNGHEZZA_MASSIMA_MOTIVAZIONE = 500;
+// Gli stati della traccia. STATI serve a validare il filtro ?stato=...
+// ("lo stato dell'assegnazione deve appartenere all'insieme degli stati previsti").
+// Un'assegnazione è ancora APERTA (si può modificare, completare, annullare) se è
+// Assegnato o Scaduto; Completato e Annullato sono chiuse.
+const STATI = ['Assegnato', 'Completato', 'Scaduto', 'Annullato'];
 
-// Passo 16c: questa funzione trasforma una riga del database (nomi_con_underscore)
-// nell'oggetto JSON della risposta (nomiCamelCase). Oggi legge colonne che non
-// esistono (data_corso, motivazione, data_valutazione...) e usa corso_id come id:
-// SBAGLIATO, l'id è assegnazione_id (lo stesso corso è assegnato a più dipendenti).
-// Con la SELECT del passo 15b diventa mappaAssegnazione:
-//   {
-//     id: riga.assegnazione_id,
-//     dataAssegnazione: riga.data_assegnazione,
-//     dataScadenza: riga.data_scadenza,
-//     dataCompletamento: riga.data_completamento,
-//     stato: riga.stato,
-//     corso: { id: riga.corso_id, titolo: riga.titolo, durataOre: riga.durata_ore,
-//              obbligatorio: riga.obbligatorio },
-//     categoria: { id: riga.categoria_id, descrizione: riga.categoria },
-//     dipendente: { id: riga.utente_id, nome: riga.nome, cognome: riga.cognome },
-//     referenteId: riga.utente_assegnatario_id,
-//   }
-function mappaCorso(corso) {
+function isAperta(assegnazione) {
+  return assegnazione.stato === 'Assegnato' || assegnazione.stato === 'Scaduto';
+}
+
+// Trasforma una riga del database (nomi_con_underscore) nell'oggetto
+// JSON della risposta (nomiCamelCase). L'id è quello dell'ASSEGNAZIONE, non del corso.
+function mappaAssegnazione(riga) {
   return {
-    id: corso.corso_id,
-    dataRichiesta: corso.data_corso,
-    dataInizio: corso.data_inizio_corso,
-    dataFine: corso.data_fine_corso,
-    categoria: { id: corso.categoria_id, descrizione: corso.categoria },
-    motivazione: corso.descrizione,
-    stato: corso.stato,
-    utente: { id: corso.utente_id, nome: corso.nome, cognome: corso.cognome },
-    dataValutazione: corso.data_valutazione,
-    utenteValutazioneId: corso.utente_valutazione_id,
+    id: riga.assegnazione_id,
+    dataAssegnazione: riga.data_assegnazione,
+    dataScadenza: riga.data_scadenza,
+    dataCompletamento: riga.data_completamento,
+    stato: riga.stato,
+    corso: {
+      id: riga.corso_id,
+      titolo: riga.titolo,
+      durataOre: riga.durata_ore,
+      obbligatorio: riga.obbligatorio,
+    },
+    categoria: { id: riga.categoria_id, descrizione: riga.categoria },
+    dipendente: { id: riga.utente_id, nome: riga.nome, cognome: riga.cognome },
+    referenteId: riga.utente_assegnatario_id,
   };
 }
 
-// Passo 16d: già a posto. Il ruolo arriva dal token ed è 'Referente' come nel database.
+// Il ruolo arriva dal token (req.utente, messo da "autentica").
 function isReferente(utente) {
   return utente.ruolo === 'Referente';
 }
 
-// Passo 16e: la regola resta valida ed è richiesta dalla traccia ("impedire che un
-// dipendente possa accedere alle assegnazioni di altri dipendenti"): il referente
-// vede tutto, il dipendente solo le sue, altrimenti 404 (non 403: così non si
-// scopre nemmeno che quell'id esiste). Cambiano solo i nomi:
-// assegnazioniRepository e il messaggio 'Assegnazione non trovata'.
+// La data di oggi nel formato 'AAAA-MM-GG', come le date che arrivano dal client.
+function oggi() {
+  const d = new Date();
+  const mese = String(d.getMonth() + 1).padStart(2, '0');
+  const giorno = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mese}-${giorno}`;
+}
+
+// "Il sistema deve impedire che un dipendente possa accedere alle
+// assegnazioni di altri dipendenti". Il referente vede tutto, il dipendente solo
+// le sue; per quelle degli altri risponde 404 (non 403), così non si scopre
+// nemmeno che quell'id esiste.
 async function trovaVisibile(id, utente) {
-  const corso = await corsoRepository.trovaPerId(id);
-  if (!corso || (!isReferente(utente) && corso.utente_id !== utente.id)) {
-    throw new ErroreHttp(404, 'Corso non trovato');
+  const assegnazione = await assegnazioniRepository.trovaPerId(id);
+  if (!assegnazione || (!isReferente(utente) && assegnazione.utente_id !== utente.id)) {
+    throw new ErroreHttp(404, 'Assegnazione non trovata');
   }
-  return corso;
+  return assegnazione;
 }
 
 async function trovaMappata(id) {
-  return mappaCorso(await corsoRepository.trovaPerId(id));
+  return mappaAssegnazione(await assegnazioniRepository.trovaPerId(id));
 }
 
-// Passo 16f: elenco(utente, filtri) con i filtri dalla query string
-// (es. GET /api/assegnazioni-corsi?stato=Completato&categoriaId=2).
-// 1. Validare ogni filtro presente: stato dentro STATI, categoriaId/corsoId/utenteId
-//    con leggiId (dalla query string arrivano come TESTO), scadenzaEntro con isDataValida.
-//    Un filtro sbagliato -> 400.
-// 2. LA regola di sicurezza:
-//      const utenteId = isReferente(utente) ? filtri.utenteId : utente.id;
-//    il dipendente vede sempre e solo le sue, anche se nell'indirizzo scrive
-//    ?utenteId=3 (traccia: filtro per dipendente "solo per referenti").
-// 3. return (await assegnazioniRepository.trovaConFiltri({ ...filtri, utenteId })).map(mappaAssegnazione);
-// Attenzione: oggi qui si chiama corsoRepository.trovaTutti(), ma nel repository la
-// funzione si chiama trovaTutte(): con trovaConFiltri il problema sparisce.
-export async function elenco(utente) {
-  const corso = isReferente(utente)
-    ? await corsoRepository.trovaTutti()
-    : await corsoRepository.trovaPerUtente(utente.id);
-  return corso.map(mappaCorso);
+// I filtri arrivano dalla query string (?categoriaId=2): sono sempre TESTO.
+// Vuoto o assente = nessun filtro, non valido = 400.
+export async function elenco(utente, filtri = {}) {
+  const stato = filtri.stato === '' ? undefined : filtri.stato;
+  if (stato !== undefined && !STATI.includes(stato)) {
+    throw new ErroreHttp(400, `Il filtro stato deve essere uno tra: ${STATI.join(', ')}`);
+  }
+
+  const scadenzaEntro = filtri.scadenzaEntro === '' ? undefined : filtri.scadenzaEntro;
+  if (scadenzaEntro !== undefined && !isDataValida(scadenzaEntro)) {
+    throw new ErroreHttp(400, 'Il filtro scadenzaEntro deve essere una data AAAA-MM-GG');
+  }
+
+  const categoriaId = leggiFiltroId(filtri.categoriaId, 'categoriaId');
+  const corsoId = leggiFiltroId(filtri.corsoId, 'corsoId');
+  const utenteIdFiltro = leggiFiltroId(filtri.utenteId, 'utenteId');
+
+  // La regola di sicurezza dell'elenco: il dipendente vede sempre e solo le sue,
+  // anche se nell'indirizzo scrive ?utenteId=... (filtro "solo per referenti").
+  const utenteId = isReferente(utente) ? utenteIdFiltro : utente.id;
+
+  const righe = await assegnazioniRepository.trovaConFiltri({
+    utenteId,
+    stato,
+    categoriaId,
+    corsoId,
+    scadenzaEntro,
+  });
+  return righe.map(mappaAssegnazione);
 }
 
-// Passo 16g: non c'è più niente "da approvare": si elimina (come la sua rotta).
-// L'elenco filtrato per stato lo fa già elenco().
-export async function daApprovare() {
-  const corso = await corsoRepository.trovaInAttesa();
-  return corso.map(mappaCorso);
-}
-
-// Passo 16h: dettaglio resta uguale (con mappaAssegnazione).
+// Il dettaglio di una sola assegnazione (404 se non è visibile).
 export async function dettaglio(id, utente) {
-  return mappaCorso(await trovaVisibile(id, utente));
+  return mappaAssegnazione(await trovaVisibile(id, utente));
 }
 
-// Passo 16i: la validazione cambia campi. Il body inviato dal referente diventa
-//   { corsoId, utenteId, dataScadenza }
-// Controlli (sono quelli della traccia):
-// - corsoId e utenteId obbligatori: isIdValido -> 400
-//   ("una assegnazione deve essere associata a un corso / a un dipendente");
-// - dataScadenza: isDataValida -> 400;
-// - dataScadenza >= data di assegnazione -> 400. La data di assegnazione è OGGI per
-//   una nuova assegnazione, quella salvata per una modifica: passarla come secondo
-//   parametro, validaDati(dati, dataAssegnazione). Le date 'AAAA-MM-GG' si
-//   confrontano con < e > come testo, come già si faceva con dataFine < dataInizio;
-// - il corso esiste (400) ed è attivo: "un corso non attivo non può essere usato
-//   per nuove assegnazioni" -> 400 'Il corso non è attivo';
-// - l'utente esiste ed è un Dipendente -> 400 (non si assegna un corso a un referente).
-// Si tolgono dataInizio, dataFine, categoriaId e motivazione.
-async function validaDati({ dataInizio, dataFine, categoriaId, motivazione }) {
-  if (!isDataValida(dataInizio) || !isDataValida(dataFine)) {
-    throw new ErroreHttp(400, 'dataInizio e dataFine sono obbligatorie nel formato AAAA-MM-GG');
+// Le validazioni della traccia sui dati inviati dal referente
+// { corsoId, utenteId, dataScadenza }.
+// dataAssegnazione: oggi per una nuova assegnazione, quella salvata per una modifica.
+// corsoIdAttuale: in una modifica il corso già assegnato può restare anche se nel
+// frattempo è stato disattivato ("non attivo" vale solo per le NUOVE assegnazioni).
+async function validaDati({ corsoId, utenteId, dataScadenza }, dataAssegnazione, corsoIdAttuale) {
+  if (!isIdValido(corsoId)) {
+    throw new ErroreHttp(400, 'corsoId è obbligatorio e deve essere un intero positivo');
   }
-  if (dataFine < dataInizio) {
-    throw new ErroreHttp(400, 'dataFine non può precedere dataInizio');
+  if (!isIdValido(utenteId)) {
+    throw new ErroreHttp(400, 'utenteId è obbligatorio e deve essere un intero positivo');
   }
-  if (!isIdValido(categoriaId)) {
-    throw new ErroreHttp(400, 'categoriaId deve essere un intero positivo');
+  if (!isDataValida(dataScadenza)) {
+    throw new ErroreHttp(400, 'dataScadenza è obbligatoria nel formato AAAA-MM-GG');
   }
-  if (typeof motivazione !== 'string' || motivazione.trim() === '') {
-    throw new ErroreHttp(400, 'La motivazione è obbligatoria');
+  // Le date 'AAAA-MM-GG' si possono confrontare come testo: l'ordine alfabetico
+  // coincide con l'ordine delle date.
+  if (dataScadenza < dataAssegnazione) {
+    throw new ErroreHttp(400, `La data di scadenza non può precedere la data di assegnazione (${dataAssegnazione})`);
   }
-  if (motivazione.trim().length > LUNGHEZZA_MASSIMA_MOTIVAZIONE) {
-    throw new ErroreHttp(400, `La motivazione può avere al massimo ${LUNGHEZZA_MASSIMA_MOTIVAZIONE} caratteri`);
+
+  const corso = await corsiRepository.trovaPerId(corsoId);
+  if (!corso) {
+    throw new ErroreHttp(400, 'Corso non esistente');
   }
-  if (!(await categorieRepository.esiste(categoriaId))) {
-    throw new ErroreHttp(400, 'Categoria non esistente');
+  if (!corso.attivo && corsoId !== corsoIdAttuale) {
+    throw new ErroreHttp(400, 'Il corso non è attivo: non può essere usato per nuove assegnazioni');
   }
-  return { dataInizio, dataFine, categoriaId, motivazione: motivazione.trim() };
+
+  const dipendente = await utentiRepository.trovaPerId(utenteId);
+  if (!dipendente || dipendente.ruolo !== 'Dipendente') {
+    throw new ErroreHttp(400, 'Un corso si può assegnare solo a un dipendente esistente');
+  }
+
+  return { corsoId, utenteId, dataScadenza };
 }
 
-// Passo 16j: crea (solo referente, lo controlla la rotta). Prima la creava il
-// dipendente per sé (utenteId: utente.id); ora il referente per un dipendente:
-//   const valori = await validaDati(dati, oggi);   // valori.utenteId è il DIPENDENTE
-//   const id = await assegnazioniRepository.inserisci({ ...valori, referenteId: utente.id });
-//   return trovaMappata(id);
-// "utente" qui è chi ha fatto il login (dal token), cioè il referente.
-// Per "oggi" in formato AAAA-MM-GG: new Date().toISOString().slice(0, 10).
+// Il referente (dal token) assegna un corso a un dipendente (dal body).
 export async function crea(dati, utente) {
-  const valori = await validaDati(dati);
-  const id = await corsoRepository.inserisci({ ...valori, utenteId: utente.id });
+  const valori = await validaDati(dati, oggi());
+  const id = await assegnazioniRepository.inserisci({ ...valori, referenteId: utente.id });
   return trovaMappata(id);
 }
 
-// Passo 16k: modifica (solo referente). Qui c'è il secondo errore: la riga sotto si
-// chiama "corso", ma subito dopo si legge "richiesta.stato" -> ReferenceError.
-// La regola va ribaltata: prima modificava solo il proprietario (dipendente),
-// ora il referente, quindi il controllo "Puoi modificare solo i tuoi" si toglie.
-// Diventa:
-//   1. const assegnazione = await assegnazioniRepository.trovaPerId(id);  -> 404 se manca
-//   2. se lo stato è Completato o Annullato -> 409 'Assegnazione già chiusa'
-//      (Assegnato e Scaduto si possono ancora modificare, es. per allungare la scadenza);
-//   3. const valori = await validaDati(dati, assegnazione.data_assegnazione);
-//   4. aggiorna del passo 15f: se restituisce false -> 409 (qualcuno l'ha chiusa nel frattempo).
-export async function modifica(id, dati, utente) {
-  const corso = await trovaVisibile(id, utente);
-  if (corso.utente_id !== utente.id) {
-    throw new ErroreHttp(403, 'Puoi modificare solo i tuoi corsi ');
+// Modifica (solo referente). Si può modificare solo un'assegnazione
+// ancora aperta. Il controllo sullo stato si ripete nella query (aggiorna):
+// se nel frattempo qualcuno l'ha chiusa, rowCount è 0 e si risponde 409.
+export async function modifica(id, dati) {
+  const assegnazione = await assegnazioniRepository.trovaPerId(id);
+  if (!assegnazione) {
+    throw new ErroreHttp(404, 'Assegnazione non trovata');
   }
-  if (richiesta.stato !== IN_ATTESA) {
-    throw new ErroreHttp(409, 'La richiesta è già stata valutata e non può essere modificata');
+  if (!isAperta(assegnazione)) {
+    throw new ErroreHttp(409, `L'assegnazione è già chiusa (stato ${assegnazione.stato}): non si può modificare`);
   }
 
-  const valori = await validaDati(dati);
-  if (!(await richiesteRepository.aggiornaInAttesa(id, valori))) {
-    throw new ErroreHttp(409, 'La richiesta è già stata valutata e non può essere modificata');
+  const valori = await validaDati(dati, assegnazione.data_assegnazione, assegnazione.corso_id);
+  if (!(await assegnazioniRepository.aggiorna(id, valori))) {
+    throw new ErroreHttp(409, "L'assegnazione è stata chiusa nel frattempo: non si può modificare");
   }
   return trovaMappata(id);
 }
 
-// Passo 16l: elimina (solo referente, lo controlla la rotta). Si semplifica:
-//   if (!(await assegnazioniRepository.elimina(id))) -> 404 'Assegnazione non trovata'
-// La parte del dipendente ("solo le sue In attesa") si toglie.
-// Differenza da saper spiegare: ANNULLARE tiene la riga con stato Annullato (resta
-// nello storico e nelle statistiche), ELIMINARE la cancella (es. assegnazione fatta per errore).
-export async function elimina(id, utente) {
-  const richiesta = await trovaVisibile(id, utente);
-
-  if (isReferente(utente)) {
-    await richiesteRepository.elimina(id);
-    return;
-  }
-
-  if (richiesta.stato !== IN_ATTESA || !(await richiesteRepository.eliminaInAttesa(id))) {
-    throw new ErroreHttp(409, 'La richiesta è già stata valutata: solo un referente può eliminarla');
+// Elimina (solo referente). Annullare tiene la riga nello storico con
+// stato Annullato; eliminare la cancella (es. assegnazione fatta per errore).
+export async function elimina(id) {
+  if (!(await assegnazioniRepository.elimina(id))) {
+    throw new ErroreHttp(404, 'Assegnazione non trovata');
   }
 }
 
-// Passo 16m: valuta/approva/rifiuta diventano completa e annulla (passo 15h).
-//
-//   export async function completa(id, utente) {      // solo dipendente (rotta)
-//     const assegnazione = await trovaVisibile(id, utente);   // 404 se è di un altro
-//     if (assegnazione.stato !== 'Assegnato' && assegnazione.stato !== 'Scaduto')
-//       -> 409 'Assegnazione già completata o annullata'
-//     if (!(await assegnazioniRepository.completa(id, utente.id))) -> 409
-//     return trovaMappata(id);
-//   }
-//   Scelta da saper motivare: qui si permette di completare anche un corso Scaduto
-//   (fatto in ritardo); la data di completamento mostra il ritardo. Se preferisci
-//   vietarlo, togli 'Scaduto' dal controllo e aggiungi "AND data_scadenza >= CURRENT_DATE"
-//   nella query.
-//
-//   export async function annulla(id) {               // solo referente (rotta)
-//     stesso schema: trovaPerId -> 404; stato non Assegnato/Scaduto -> 409;
-//     assegnazioniRepository.annulla(id); return trovaMappata(id);
-//   }
-async function valuta(id, nuovoStato, utente) {
-  const richiesta = await richiesteRepository.trovaPerId(id);
-  if (!richiesta) {
-    throw new ErroreHttp(404, 'Richiesta non trovata');
+// Completa (solo dipendente, solo le proprie). Si può completare anche
+// un'assegnazione Scaduta (corso fatto in ritardo): la data di completamento lo mostra.
+// La query controlla di nuovo utente e stato.
+export async function completa(id, utente) {
+  const assegnazione = await trovaVisibile(id, utente);
+  if (!isAperta(assegnazione)) {
+    throw new ErroreHttp(409, `L'assegnazione è già chiusa (stato ${assegnazione.stato})`);
   }
-  if (
-    richiesta.stato !== IN_ATTESA ||
-    !(await richiesteRepository.valutaInAttesa(id, nuovoStato, utente.id))
-  ) {
-    throw new ErroreHttp(409, 'La richiesta è già stata valutata');
+  if (!(await assegnazioniRepository.completa(id, utente.id))) {
+    throw new ErroreHttp(409, "L'assegnazione è stata chiusa nel frattempo");
   }
   return trovaMappata(id);
 }
 
-export function approva(id, utente) {
-  return valuta(id, 'Approvato', utente);
-}
-
-export function rifiuta(id, utente) {
-  return valuta(id, 'Rifiutato', utente);
+// Annulla (solo referente): stesso schema di completa.
+export async function annulla(id) {
+  const assegnazione = await assegnazioniRepository.trovaPerId(id);
+  if (!assegnazione) {
+    throw new ErroreHttp(404, 'Assegnazione non trovata');
+  }
+  if (!isAperta(assegnazione)) {
+    throw new ErroreHttp(409, `L'assegnazione è già chiusa (stato ${assegnazione.stato})`);
+  }
+  if (!(await assegnazioniRepository.annulla(id))) {
+    throw new ErroreHttp(409, "L'assegnazione è stata chiusa nel frattempo");
+  }
+  return trovaMappata(id);
 }

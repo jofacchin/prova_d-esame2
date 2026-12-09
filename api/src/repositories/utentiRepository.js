@@ -1,11 +1,5 @@
 import { pool } from '../config/db.js';
 
-// Passo 7: queste sono le query SQL di registrazione e login.
-// Usano solo la tabella "utenti" e le colonne utente_id, nome, cognome, email,
-// password_hash, ruolo: nel nuovo schema.sql ci sono tutte con lo stesso nome,
-// quindi funzionano senza modifiche. Andrebbero cambiate solo se nel nuovo
-// database la tabella o una colonna avessero un altro nome.
-
 export async function trovaPerId(id) {
   const { rows } = await pool.query(
     'SELECT utente_id, nome, cognome, email, ruolo FROM utenti WHERE utente_id = $1',
@@ -20,6 +14,17 @@ export async function trovaPerEmailConHash(email) {
     [email]
   );
   return rows[0];
+}
+
+// L'elenco dei dipendenti, per il referente. Mai password_hash.
+export async function trovaDipendenti() {
+  const { rows } = await pool.query(
+    `SELECT utente_id, nome, cognome, email, ruolo
+       FROM utenti
+      WHERE ruolo = 'Dipendente'
+      ORDER BY cognome, nome`
+  );
+  return rows;
 }
 
 export async function inserisci({ nome, cognome, email, passwordHash }) {
